@@ -34,9 +34,9 @@ export function accountsOf(state: GameState, id: PlayerId): GameState['accounts'
   return state.accounts[id];
 }
 
-/** そのラウンドで密輸できる上限 = min(1億, 密輸人の相手国口座) */
+/** そのラウンドで密輸できる上限 = min(1億, 密輸人の自国口座) */
 export function maxSmuggleFor(state: GameState): number {
-  return Math.min(MAX_SMUGGLE, state.accounts[smugglerOf(state)].foreign);
+  return Math.min(MAX_SMUGGLE, state.accounts[smugglerOf(state)].home);
 }
 
 /** 選択可能な最大の密輸額（4択のうち残高で選べる最大値）。常に 0 以上。 */
@@ -50,10 +50,10 @@ export function maxSmuggleOptionFor(state: GameState): SmuggleOption {
  * `密輸額 > 密輸人の相手国口座` の選択肢は無効。0匹は常に有効。
  */
 export function availableSmuggles(state: GameState): readonly SmuggleAvailability[] {
-  const balance = state.accounts[smugglerOf(state)].foreign;
+  const balance = state.accounts[smugglerOf(state)].home;
   return SMUGGLE_OPTIONS.map((value) =>
     value > balance
-      ? { value, enabled: false, reason: '相手国口座の残高が足りません。' }
+      ? { value, enabled: false, reason: '自国口座の残高が足りません。' }
       : { value, enabled: true, reason: null },
   );
 }
@@ -79,19 +79,23 @@ export function validateSmuggle(state: GameState, amount: number): Result<Smuggl
       '密輸額は 0匹 / 2,500万匹 / 5,000万匹 / 1億匹 から選んでください。',
     );
   }
-  const balance = state.accounts[smugglerOf(state)].foreign;
+  const balance = state.accounts[smugglerOf(state)].home;
   if (amount > balance) {
-    return err('AMOUNT_OVER_BALANCE', '相手国口座の残高が足りません。');
+    return err('AMOUNT_OVER_BALANCE', '自国口座の残高が足りません。');
   }
   return ok(amount);
 }
 
 /**
- * ペナルティ額 = コール額の 50%。
+ * ペナルティ額 = **密輸額**の 50%（CLAUDE.md §1.4）。
+ *
+ * 例: 査察官が 1億匹 でダウトし、実際の密輸額が 5000万匹 だった場合、
+ *     ペナルティは 2500万匹（= 5000万匹の半分）。コール額ではなく密輸額が基準。
+ *
  * 除算はこの関数の中だけに閉じ込め、Math.floor で必ず整数化する（CLAUDE.md §1.6）。
  */
-export function penaltyFor(call: CallOption): number {
-  return Math.floor(call / 2);
+export function penaltyFor(caseAmount: number): number {
+  return Math.floor(caseAmount / 2);
 }
 
 /**
@@ -116,7 +120,12 @@ export function isCallEnabled(state: GameState, call: CallOption): boolean {
   return availableCalls(state).some((c) => c.value === call && c.enabled);
 }
 
-/** コール額 ≧ 密輸額 なら査察官の勝ち（AC-07-2 の境界を含む） */
+/**
+ * コールは「ケースには X 匹以上入っている」という主張（CLAUDE.md §1.4）。
+ *
+ * 密輸額 ≧ コール額 → 主張が当たった → 査察官の勝ち（境界を含む）
+ * 密輸額 < コール額 → 外した → 密輸人の勝ち（ペナルティ発生）
+ */
 export function judgeOutcome(caseAmount: number, call: CallOption): Outcome {
-  return call >= caseAmount ? 'inspector-win' : 'smuggler-win';
+  return caseAmount >= call ? 'inspector-win' : 'smuggler-win';
 }

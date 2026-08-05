@@ -14,7 +14,16 @@ import {
   revealToInspector,
   submitSmuggle,
 } from '../core/game';
-import type { CallOption, GameError, GameState, PlayerId, Result, RoundsPerPlayer } from '../core/types';
+import type {
+  CallOption,
+  GameError,
+  GameState,
+  PlayerId,
+  Result,
+  RoundsPerPlayer,
+  TotalPerPlayer,
+} from '../core/types';
+import { DEFAULT_TOTAL } from '../core/types';
 
 import type { GameMode, Screen } from '../appTypes';
 import { useOnlineStore } from './onlineStore';
@@ -75,7 +84,7 @@ export interface GameStore {
   handBackToInspector(): void;
   cancelInterrogation(): void;
 
-  start(rounds: RoundsPerPlayer, firstPlayer?: PlayerId): void;
+  start(rounds: RoundsPerPlayer, total?: TotalPerPlayer, firstPlayer?: PlayerId): void;
   submitSmuggle(amount: number): void;
   reveal(): void;
   chooseDoubt(): void;
@@ -155,8 +164,8 @@ export const useGameStore = create<GameStore>((set, get) => {
             },
           }),
 
-    start: (rounds, firstPlayer = 'P1') => {
-      const r = createGame(rounds, firstPlayer);
+    start: (rounds, total = DEFAULT_TOTAL, firstPlayer = 'P1') => {
+      const r = createGame(rounds, total, firstPlayer);
       if (r.ok) {
         set({ state: r.value, error: null, screen: 'game', interrogation: IDLE_INTERROGATION });
       } else {

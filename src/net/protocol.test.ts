@@ -24,7 +24,13 @@ import {
  * 現れるのは漏洩ではない。密輸額の「隠すべき置き場所」だけを検査する。
  */
 function secretFields(payload: PublicGameState): string {
-  const { accounts: _a, history: _h, lastResult: _l, ...rest } = payload;
+  const {
+    accounts: _a,
+    history: _h,
+    lastResult: _l,
+    totalPerPlayer: _t,
+    ...rest
+  } = payload;
   return JSON.stringify(rest);
 }
 
@@ -101,8 +107,8 @@ describe('FR-22 密輸額の秘匿', () => {
     const g = unwrap(revealToInspector(unwrap(submitSmuggle(newGame(), SECRET))));
     const forInspector = redactFor(g, inspectorOf(g), smugglerOf(g));
     // 密輸額を引く前の残高が見えているだけで、額そのものは分からない
-    expect(forInspector.accounts.P1.foreign).toBe(300_000_000);
-    expect(forInspector.accounts.P2.home).toBe(100_000_000);
+    expect(forInspector.accounts.P1.home).toBe(1_000_000_000);
+    expect(forInspector.accounts.P2.third).toBe(0);
   });
 
   it('toClientState は密輸人には額を戻し、査察官には null のままにする', () => {

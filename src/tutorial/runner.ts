@@ -16,7 +16,7 @@ export interface TutorialState {
 
 /** チュートリアルは 10ターン設定のゲームを流用する（2ラウンドで打ち切る）。 */
 export function createTutorial(): TutorialState {
-  const g = createGame(10, 'P1');
+  const g = createGame(10, 1_000_000_000, 'P1');
   if (!g.ok) throw new Error('tutorial: createGame failed');
   return { stepIndex: 0, game: g.value, done: false };
 }

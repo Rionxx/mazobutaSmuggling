@@ -35,10 +35,10 @@ describe('store は core の薄いラッパである', () => {
     driveToInspect(100_000_000);
     const beforeStore = current();
 
-    store().doubt(50_000_000);
+    store().doubt(100_000_000);
     const viaStore = current();
 
-    const viaCore = unwrap(doubt(beforeStore, 50_000_000));
+    const viaCore = unwrap(doubt(beforeStore, 100_000_000));
     expect(viaStore).toEqual(viaCore);
   });
 
@@ -61,9 +61,10 @@ describe('store は core の薄いラッパである', () => {
   });
 
   it('ペナルティ額が core の penaltyFor と一致する', () => {
-    driveToInspect(100_000_000);
-    store().doubt(50_000_000);
+    driveToInspect(50_000_000);
+    store().doubt(100_000_000);
     const r = current().lastResult;
+    // ペナルティは密輸額 5000万 の 50%
     expect(r?.penaltyRequested).toBe(penaltyFor(50_000_000));
     expect(r?.penaltyPaid).toBe(25_000_000);
   });
@@ -118,6 +119,7 @@ describe('UI が参照する availableCalls の非活性判定', () => {
   it('低残高では選択肢が段階的に無効化される', () => {
     store().start(10);
     const cases: ReadonlyArray<readonly [number, readonly boolean[]]> = [
+      [1_000_000_000, [true, true, true]],
       [100_000_000, [true, true, true]],
       [50_000_000, [true, true, true]],
       [49_999_999, [true, true, false]],

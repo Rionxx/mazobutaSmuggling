@@ -58,7 +58,9 @@ export function SmugglePhase({ state }: Props) {
       </div>
 
       <p className="note">
-        残りの相手国口座: <strong>{formatHiki(state.accounts[smugglerId].foreign)}</strong>
+        残りの原資（自国口座）: <strong>{formatHiki(state.accounts[smugglerId].home)}</strong>
+        ／ 運び込んだ額（第三国口座）:{' '}
+        <strong>{formatHiki(state.accounts[smugglerId].third)}</strong>
       </p>
     </div>
   );

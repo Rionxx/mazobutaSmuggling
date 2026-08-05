@@ -16,7 +16,7 @@ import {
   submitSmuggle,
 } from '../src/core/game';
 import { inspectorOf, smugglerOf } from '../src/core/rules';
-import type { CallOption, GameState, PlayerId, RoundsPerPlayer } from '../src/core/types';
+import type { CallOption, GameState, PlayerId, RoundsPerPlayer, TotalPerPlayer } from '../src/core/types';
 import {
   ROOM_CODE_ALPHABET,
   ROOM_CODE_LENGTH,
@@ -152,6 +152,7 @@ export function roomView(room: Room): RoomView {
     })),
     hostId: room.hostId,
     roundsPerPlayer: room.game?.roundsPerPlayer ?? null,
+    totalPerPlayer: room.game?.totalPerPlayer ?? null,
     started: room.game !== null,
   };
 }
@@ -199,7 +200,11 @@ export function handleGameMessage(room: Room, seat: Seat, msg: ClientMessage): v
     if (room.game !== null) {
       return fail(seat, 'ALREADY_STARTED', 'ゲームはすでに始まっています。');
     }
-    const created = createGame(msg.roundsPerPlayer as RoundsPerPlayer, 'P1');
+    const created = createGame(
+      msg.roundsPerPlayer as RoundsPerPlayer,
+      msg.totalPerPlayer as TotalPerPlayer,
+      'P1',
+    );
     if (!created.ok) return fail(seat, created.error.code, created.error.message);
     room.game = created.value;
     room.interrogation = IDLE_INTERROGATION;
