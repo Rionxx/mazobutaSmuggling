@@ -3,6 +3,7 @@ import { useGameStore } from '../store/gameStore';
 import type { GameMode } from '../appTypes';
 import { formatHiki } from '../theme/format';
 import { nameOf } from '../theme/players';
+import { tauntForRound, tauntForShortPenalty } from '../theme/taunt';
 
 interface Props {
   state: GameState;
@@ -15,12 +16,19 @@ export function ResultPhase({ state, mode }: Props) {
   if (r === null) return null;
 
   const isLast = state.roundIndex + 1 >= state.totalRounds;
+  const taunt = tauntForRound(r);
+  const shortPenalty = tauntForShortPenalty(r.penaltyPaid, r.penaltyRequested);
   const smuggler = nameOf(r.smugglerId, mode);
   const inspector = nameOf(r.inspectorId, mode);
 
   return (
     <div className="phase result">
       <h2 className="screen-title">開封</h2>
+
+      <div className={`taunt taunt-${taunt.tone}`}>
+        <p className="taunt-headline">{taunt.headline}</p>
+        <p className="taunt-jab">{taunt.jab}</p>
+      </div>
 
       <div className="case-open">
         <span className="case-label">ケースの中身</span>
@@ -51,11 +59,10 @@ export function ResultPhase({ state, mode }: Props) {
           <strong>密輸人の勝ち。</strong>
           {formatHiki(r.smuggled)} は無事に通り、さらにペナルティ {formatHiki(r.penaltyPaid)} が
           {inspector} から {smuggler} へ支払われた。
-          {r.penaltyPaid < r.penaltyRequested && (
+          {shortPenalty !== null && (
             <>
               <br />
-              （本来のペナルティは {formatHiki(r.penaltyRequested)} だが、
-              {inspector} の自国口座が尽きたため {formatHiki(r.penaltyPaid)} で打ち止め）
+              （本来は {formatHiki(r.penaltyRequested)}。{shortPenalty}）
             </>
           )}
         </p>

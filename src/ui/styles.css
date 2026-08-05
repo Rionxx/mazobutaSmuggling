@@ -558,3 +558,66 @@ body {
 .tutorial-step .btn-primary {
   margin-top: 16px;
 }
+
+/* --- 煽り演出（要件④⑦⑧） --- */
+
+.taunt {
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-left: 4px solid var(--line);
+  background: var(--bg-card-2);
+}
+
+.taunt-headline {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.taunt-jab {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.taunt-pass {
+  border-left-color: var(--muted);
+}
+
+.taunt-seize {
+  border-left-color: var(--good);
+}
+
+.taunt-seize .taunt-headline {
+  color: var(--good);
+}
+
+.taunt-smuggle {
+  border-left-color: var(--pink);
+}
+
+.taunt-smuggle .taunt-headline {
+  color: var(--pink);
+}
+
+.taunt-empty {
+  border-left-color: var(--gold);
+}
+
+.taunt-empty .taunt-headline {
+  color: var(--gold);
+}
+
+.taunt-final {
+  border-left-color: var(--gold);
+  text-align: center;
+}
+
+.taunt-inline {
+  font-size: 0.86rem;
+  color: var(--gold);
+  font-style: italic;
+  margin: 0 0 14px;
+}

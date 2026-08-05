@@ -4,6 +4,7 @@ import { useGameStore } from '../store/gameStore';
 import type { GameMode } from '../appTypes';
 import { formatHiki } from '../theme/format';
 import { nameOf } from '../theme/players';
+import { tauntForFinal } from '../theme/taunt';
 
 interface Props {
   state: GameState;
@@ -15,7 +16,7 @@ export function FinishedScreen({ state, mode }: Props) {
   const goSetup = useGameStore((s) => s.goSetup);
 
   const winner = judgeWinner(state);
-  const diff = Math.abs(state.accounts.P1.home - state.accounts.P2.home);
+  const taunt = tauntForFinal(state, winner);
 
   return (
     <div className="screen finished">
@@ -44,7 +45,12 @@ export function FinishedScreen({ state, mode }: Props) {
         ))}
       </div>
 
-      {winner.kind === 'win' && <p className="note">差は {formatHiki(diff)}。</p>}
+      <div className="taunt taunt-final">
+        <p className="taunt-headline">{taunt.headline}</p>
+        <p className="taunt-jab">{taunt.jab}</p>
+      </div>
+
+      <p className="note">差は {formatHiki(taunt.margin)}。</p>
 
       <div className="menu">
         <button type="button" className="btn btn-primary" onClick={() => goSetup(mode)}>
