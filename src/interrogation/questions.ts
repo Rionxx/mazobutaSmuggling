@@ -30,7 +30,12 @@ export interface Question {
   /** 査察官側のボタンに出す短いラベル */
   readonly label: string;
   readonly answers: readonly [Answer, Answer, Answer];
+  /** 追撃専用の質問（最初の1問目には出さない） */
+  readonly followUpOnly?: true;
 }
+
+/** 1ラウンドで許される追及の最大往復数（CLAUDE.md §1.9） */
+export const MAX_EXCHANGES = 3;
 
 export const QUESTIONS: readonly Question[] = [
   {
@@ -113,24 +118,112 @@ export const QUESTIONS: readonly Question[] = [
       { id: 'a3', text: '今日で最後にするつもりです。本当です。', tone: 'meek' },
     ],
   },
+  {
+    id: 'q-press-bold',
+    label: '強気を試す',
+    text: 'ずいぶん強気だな。ならば、その言葉のまま開けさせてもらうが構わないな。',
+    followUpOnly: true,
+    answers: [
+      { id: 'a1', text: 'どうぞ。開けて、何も出てこなかったときの顔が見たい。', tone: 'bold' },
+      { id: 'a2', text: '構うも何も、決めるのはあなたでしょう。', tone: 'evasive' },
+      { id: 'a3', text: '……いや、待ってくれ。開ける必要はない。', tone: 'meek' },
+    ],
+  },
+  {
+    id: 'q-press-evasive',
+    label: '逃げ道を塞ぐ',
+    text: 'はぐらかすな。「入っている」か「入っていない」か、二つに一つだ。',
+    followUpOnly: true,
+    answers: [
+      { id: 'a1', text: '入っている。それで満足か。', tone: 'bold' },
+      { id: 'a2', text: '二つに一つで答えられる話なら、査察はいらないでしょう。', tone: 'evasive' },
+      { id: 'a3', text: '入っていません。……たぶん、あなたが思っているほどは。', tone: 'meek' },
+    ],
+  },
+  {
+    id: 'q-press-meek',
+    label: '畳みかける',
+    text: '声が小さくなったな。今なら聞いてやる。何匹だ。',
+    followUpOnly: true,
+    answers: [
+      { id: 'a1', text: '急に優しくなったな。何か企んでいるだろう。', tone: 'bold' },
+      { id: 'a2', text: '聞いてやる、の「やる」が引っかかります。', tone: 'evasive' },
+      { id: 'a3', text: '……本当に、たいした数じゃないんです。', tone: 'meek' },
+    ],
+  },
+  {
+    id: 'q-press-repeat',
+    label: '同じ問いを繰り返す',
+    text: 'もう一度聞く。ケースの中身は何匹だ。さっきと同じ答えができるか。',
+    followUpOnly: true,
+    answers: [
+      { id: 'a1', text: '何度聞かれても同じだ。', tone: 'bold' },
+      { id: 'a2', text: '同じ質問には同じ価値しかありませんよ。', tone: 'evasive' },
+      { id: 'a3', text: 'さっきと……同じです。同じ、です。', tone: 'meek' },
+    ],
+  },
 ];
 
-/** 決定的に3問を選ぶ（同じラウンドでは同じ3問が出る）。 */
-export function questionsForRound(roundIndex: number, count = 3): readonly Question[] {
-  const total = QUESTIONS.length;
+/** 1問目に出せる質問（追撃専用を除く）。 */
+const OPENERS: readonly Question[] = QUESTIONS.filter((q) => q.followUpOnly !== true);
+
+/** 決定的に3問を選ぶ（同じラウンド・同じ往復数なら同じ3問が出る）。 */
+export function questionsForRound(
+  roundIndex: number,
+  exchange = 0,
+  count = 3,
+): readonly Question[] {
+  // 1問目は導入向きの質問から、2問目以降は追撃質問も混ぜる
+  const pool = exchange === 0 ? OPENERS : QUESTIONS;
+  const total = pool.length;
   const picked: Question[] = [];
+
   for (let i = 0; i < Math.min(count, total); i += 1) {
-    // ラウンドごとに開始位置をずらし、素数ステップで巡回させる
-    const q = QUESTIONS[(roundIndex * 3 + i * 5) % total];
+    const q = pool[(roundIndex * 3 + exchange * 7 + i * 5) % total];
     if (q !== undefined && !picked.includes(q)) picked.push(q);
   }
-  // 重複で数が足りない場合は先頭から補う
-  for (const q of QUESTIONS) {
+  for (const q of pool) {
     if (picked.length >= Math.min(count, total)) break;
     if (!picked.includes(q)) picked.push(q);
   }
   return picked;
 }
+
+/**
+ * 直前の回答の温度に応じた追撃質問を選ぶ。
+ * 「強気には食い下がる / 弱気には畳みかける / はぐらかしには言い直させる」
+ * という方向で、会話が噛み合っているように見せる。
+ */
+export function followUpsFor(
+  tone: AnswerTone,
+  roundIndex: number,
+  exchange: number,
+  count = 3,
+): readonly Question[] {
+  const preferred = FOLLOW_UP_BY_TONE[tone];
+  const picked: Question[] = [];
+
+  for (const id of preferred) {
+    const q = findQuestion(id);
+    if (q !== undefined && !picked.includes(q)) picked.push(q);
+    if (picked.length >= count) break;
+  }
+  // 足りなければ通常の出題から補う
+  for (const q of questionsForRound(roundIndex, exchange, count)) {
+    if (picked.length >= count) break;
+    if (!picked.includes(q)) picked.push(q);
+  }
+  return picked.slice(0, count);
+}
+
+const FOLLOW_UP_BY_TONE: Record<AnswerTone, readonly string[]> = {
+  // 強気で返してきた → その強気を試す
+  bold: ['q-press-bold', 'q-swear', 'q-mirror'],
+  // はぐらかされた → 逃げ道を塞ぐ
+  evasive: ['q-press-evasive', 'q-amount', 'q-swear'],
+  // 弱気に出てきた → 畳みかける
+  meek: ['q-press-meek', 'q-bribe', 'q-empty'],
+};
 
 export function findQuestion(id: string): Question | undefined {
   return QUESTIONS.find((q) => q.id === id);

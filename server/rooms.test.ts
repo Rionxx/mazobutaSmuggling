@@ -168,15 +168,47 @@ describe('FR-23 サーバ権威: 手番でない操作を弾く', () => {
     expect(h.room.interrogation.answerId).toBe('a1');
   });
 
-  it('AC-23-10: 尋問は1ラウンドに1回まで', () => {
+  it('AC-23-10: 追及は1ラウンドに3往復まで', () => {
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'submit-smuggle', amount: 25_000_000 });
+
+    // 3往復ぶん会話する
+    for (let i = 0; i < 3; i += 1) {
+      handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'begin-interrogation' });
+      handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'ask-question', questionId: 'q-amount' });
+      handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'answer-question', answerId: 'a1' });
+    }
+    expect(h.room.interrogation.log).toHaveLength(3);
+    h.sent.P2 = [];
+
+    // 4往復目は拒否される
+    handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'begin-interrogation' });
+    expect(errorsOf(h, 'P2')[0]?.code).toBe('MAX_EXCHANGES');
+
+    handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'press-further' });
+    expect(errorsOf(h, 'P2')[1]?.code).toBe('MAX_EXCHANGES');
+  });
+
+  it('AC-23-14: press-further は査察官のみ、会話ログが積み上がる', () => {
     handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'submit-smuggle', amount: 25_000_000 });
     handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'begin-interrogation' });
     handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'ask-question', questionId: 'q-amount' });
-    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'answer-question', answerId: 'a1' });
-    h.sent.P2 = [];
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'answer-question', answerId: 'a2' });
+    expect(h.room.interrogation.log).toEqual([{ questionId: 'q-amount', answerId: 'a2' }]);
 
-    handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'begin-interrogation' });
-    expect(errorsOf(h, 'P2')[0]?.code).toBe('ALREADY_USED');
+    h.sent.P1 = [];
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'press-further' });
+    expect(errorsOf(h, 'P1')[0]?.code).toBe('NOT_YOUR_TURN');
+
+    handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'press-further' });
+    expect(h.room.interrogation.stage).toBe('asking');
+    expect(h.room.interrogation.log).toHaveLength(1);
+
+    handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'ask-question', questionId: 'q-swear' });
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'answer-question', answerId: 'a3' });
+    expect(h.room.interrogation.log).toEqual([
+      { questionId: 'q-amount', answerId: 'a2' },
+      { questionId: 'q-swear', answerId: 'a3' },
+    ]);
   });
 
   it('尋問状態は次のラウンドでリセットされる', () => {
@@ -192,6 +224,7 @@ describe('FR-23 サーバ権威: 手番でない操作を弾く', () => {
       questionId: null,
       answerId: null,
       used: false,
+      log: [],
     });
   });
 });

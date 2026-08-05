@@ -7,8 +7,13 @@
 
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../cpu/strategy';
-import { chooseCpuAnswer, chooseCpuQuestion, shouldCpuInterrogate } from './cpuAnswer';
-import { QUESTIONS, findQuestion, questionsForRound } from './questions';
+import {
+  chooseCpuAnswer,
+  chooseCpuQuestion,
+  shouldCpuInterrogate,
+  shouldCpuPressFurther,
+} from './cpuAnswer';
+import { MAX_EXCHANGES, QUESTIONS, findQuestion, followUpsFor, questionsForRound } from './questions';
 
 describe('FR-21 質問データの健全性', () => {
   it('AC-21-1: すべての質問がちょうど3つの回答を持つ', () => {
@@ -58,10 +63,26 @@ describe('FR-21 出題の選択', () => {
     }
   });
 
-  it('AC-21-6: 同じラウンドなら常に同じ3問（決定的・乱数を使わない）', () => {
+  it('AC-21-6: 同じラウンド・同じ往復数なら常に同じ3問（決定的・乱数を使わない）', () => {
     for (let round = 0; round < 20; round += 1) {
-      expect(questionsForRound(round)).toEqual(questionsForRound(round));
+      for (let ex = 0; ex < MAX_EXCHANGES; ex += 1) {
+        expect(questionsForRound(round, ex)).toEqual(questionsForRound(round, ex));
+      }
     }
+  });
+
+  it('AC-21-13: 1問目には追撃専用の質問が出ない', () => {
+    for (let round = 0; round < 30; round += 1) {
+      for (const q of questionsForRound(round, 0)) {
+        expect(q.followUpOnly, `${q.id} が1問目に出た`).toBeUndefined();
+      }
+    }
+  });
+
+  it('AC-21-14: 往復が進むと出題が変わる', () => {
+    const first = questionsForRound(3, 0).map((q) => q.id).join(',');
+    const second = questionsForRound(3, 1).map((q) => q.id).join(',');
+    expect(first).not.toBe(second);
   });
 
   it('ラウンドが違えば出題の組み合わせも変わる', () => {
@@ -76,7 +97,47 @@ describe('FR-21 出題の選択', () => {
   });
 });
 
+describe('FR-21 追撃質問の分岐', () => {
+  it('AC-21-15: 回答の温度ごとに異なる追撃質問が返る', () => {
+    const bold = followUpsFor('bold', 0, 1).map((q) => q.id).join(',');
+    const evasive = followUpsFor('evasive', 0, 1).map((q) => q.id).join(',');
+    const meek = followUpsFor('meek', 0, 1).map((q) => q.id).join(',');
+    expect(new Set([bold, evasive, meek]).size).toBe(3);
+  });
+
+  it('AC-21-16: 常に3問・重複なしで返る', () => {
+    for (const tone of ['bold', 'evasive', 'meek'] as const) {
+      for (let round = 0; round < 20; round += 1) {
+        for (let ex = 1; ex <= MAX_EXCHANGES; ex += 1) {
+          const qs = followUpsFor(tone, round, ex);
+          expect(qs).toHaveLength(3);
+          expect(new Set(qs.map((q) => q.id)).size).toBe(3);
+        }
+      }
+    }
+  });
+
+  it('AC-21-17: 決定的（同じ入力なら同じ追撃質問）', () => {
+    expect(followUpsFor('bold', 2, 1)).toEqual(followUpsFor('bold', 2, 1));
+  });
+});
+
 describe('FR-21 CPU の尋問（演出のみ）', () => {
+  it('AC-21-18: 追及は上限に達したら必ず打ち切る', () => {
+    const rng = makeRng(11);
+    for (let i = 0; i < 200; i += 1) {
+      expect(shouldCpuPressFurther(MAX_EXCHANGES, rng)).toBe(false);
+      expect(shouldCpuPressFurther(MAX_EXCHANGES + 1, rng)).toBe(false);
+    }
+  });
+
+  it('AC-21-19: 上限未満では追及する / しない の両方が起きる', () => {
+    const rng = makeRng(23);
+    const results = new Set<boolean>();
+    for (let i = 0; i < 300; i += 1) results.add(shouldCpuPressFurther(1, rng));
+    expect(results.size).toBe(2);
+  });
+
   it('AC-21-7: CPU の回答は常に、その質問の選択肢の中から選ばれる', () => {
     const rng = makeRng(1234);
     for (const q of QUESTIONS) {
