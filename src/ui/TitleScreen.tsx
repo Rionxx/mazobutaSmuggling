@@ -7,6 +7,7 @@ import { hasSeenTutorial } from '../tutorial/seen';
 export function TitleScreen() {
   const goNames = useGameStore((s) => s.goNames);
   const goTutorial = useGameStore((s) => s.goTutorial);
+  const goRoom = useGameStore((s) => s.goRoom);
   const firstVisit = !hasSeenTutorial();
   const [records, setRecords] = useState(loadRecords);
 
@@ -34,6 +35,10 @@ export function TitleScreen() {
       <div className="menu">
         <button type="button" className={firstVisit ? 'btn' : 'btn btn-primary'} onClick={() => goNames('pvp')}>
           2人で対戦（パス＆プレイ）
+        </button>
+        <button type="button" className="btn" onClick={goRoom}>
+          オンラインで対戦
+          <span className="btn-sub">ルームコードで別端末と</span>
         </button>
         <button type="button" className="btn" onClick={() => goNames('cpu')}>
           CPUと対戦
