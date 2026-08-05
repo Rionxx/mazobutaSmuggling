@@ -49,23 +49,23 @@ describe('FR-14 チュートリアル', () => {
     const tutorial = runAll();
 
     const start = createTutorial().game;
-    let g = unwrap(submitSmuggle(start, 30_000_000));
+    let g = unwrap(submitSmuggle(start, 25_000_000));
     g = unwrap(revealToInspector(g));
     g = unwrap(pass(g));
     g = unwrap(nextRound(g));
-    g = unwrap(submitSmuggle(g, 60_000_000));
+    g = unwrap(submitSmuggle(g, 100_000_000));
     g = unwrap(revealToInspector(g));
     g = unwrap(doubt(g, 50_000_000));
 
     expect(tutorial.game).toEqual(g);
   });
 
-  it('パスのラウンドで 3,000万匹 が自国口座へ移っている', () => {
+  it('パスのラウンドで 2,500万匹 が自国口座へ移っている', () => {
     let t = createTutorial();
     // intro → smuggle → handoff → pass までの4ステップを実行
     for (let i = 0; i < 4; i += 1) t = advance(t);
     expect(t.game.lastResult?.outcome).toBe('pass');
-    expect(t.game.accounts.P1).toEqual({ home: 130_000_000, foreign: 270_000_000 });
+    expect(t.game.accounts.P1).toEqual({ home: 125_000_000, foreign: 275_000_000 });
     expect(t.game.accounts.P2).toEqual({ home: 100_000_000, foreign: 300_000_000 });
   });
 
@@ -73,14 +73,14 @@ describe('FR-14 チュートリアル', () => {
     const t = runAll();
     const r = t.game.lastResult;
     expect(r?.outcome).toBe('smuggler-win');
-    expect(r?.caseAmount).toBe(60_000_000);
+    expect(r?.caseAmount).toBe(100_000_000);
     expect(r?.call).toBe(50_000_000);
     expect(r?.penaltyRequested).toBe(25_000_000);
     expect(r?.penaltyPaid).toBe(25_000_000);
     // 2ラウンド目の密輸人は P2
     expect(r?.smugglerId).toBe('P2');
-    expect(t.game.accounts.P2.home).toBe(100_000_000 + 60_000_000 + 25_000_000);
-    expect(t.game.accounts.P1.home).toBe(130_000_000 - 25_000_000);
+    expect(t.game.accounts.P2.home).toBe(100_000_000 + 100_000_000 + 25_000_000);
+    expect(t.game.accounts.P1.home).toBe(125_000_000 - 25_000_000);
   });
 
   it('currentStep は範囲外で undefined を返す', () => {

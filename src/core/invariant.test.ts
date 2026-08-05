@@ -18,7 +18,7 @@ import {
   revealToInspector,
   submitSmuggle,
 } from './game';
-import { availableCalls, canDoubt, maxSmuggleFor, smugglerOf } from './rules';
+import { availableCalls, availableSmuggles, canDoubt, maxSmuggleFor, smugglerOf } from './rules';
 import { CALL_OPTIONS, TOTAL_PER_PLAYER, type CallOption, type GameState } from './types';
 import {
   allNonNegative,
@@ -49,13 +49,13 @@ describe('FR-11 不変条件: 総額 8億匹の保存', () => {
   });
 
   it('AC-11-1: パス後も 8億匹', () => {
-    for (const amount of [0, 1, 25_000_000, 99_999_999, 100_000_000]) {
+    for (const amount of [0, 25_000_000, 50_000_000, 100_000_000]) {
       expect(grandTotal(playPass(newGame(), amount))).toBe(GRAND_TOTAL);
     }
   });
 
   it('AC-11-1: ダウト（査察官の勝ち）後も 8億匹', () => {
-    for (const amount of [0, 1, 20_000_000, 25_000_000]) {
+    for (const amount of [0, 25_000_000]) {
       const s = playDoubt(newGame(), amount, 25_000_000);
       expect(s.lastResult?.outcome).toBe('inspector-win');
       expect(grandTotal(s)).toBe(GRAND_TOTAL);
@@ -64,8 +64,8 @@ describe('FR-11 不変条件: 総額 8億匹の保存', () => {
 
   it('AC-11-1: ダウト（密輸人の勝ち + ペナルティ）後も 8億匹', () => {
     for (const [amount, call] of [
-      [25_000_001, 25_000_000],
-      [60_000_000, 50_000_000],
+      [50_000_000, 25_000_000],
+      [100_000_000, 25_000_000],
       [100_000_000, 50_000_000],
     ] as const) {
       const s = playDoubt(newGame(), amount, call);
@@ -79,7 +79,7 @@ describe('FR-11 不変条件: 総額 8億匹の保存', () => {
     // ここではラウンド前後で総額が変化しないことを検証する。
     const g = withAccounts(newGame(), { P2: { home: 25_000_000 } });
     const before = grandTotal(g);
-    const s = playDoubt(g, 60_000_000, 50_000_000);
+    const s = playDoubt(g, 100_000_000, 50_000_000);
     expect(s.accounts.P2.home).toBe(0);
     expect(grandTotal(s)).toBe(before);
   });
@@ -91,13 +91,12 @@ describe('FR-11 不変条件: 総額 8億匹の保存', () => {
         let s: GameState = newGame(rounds);
 
         while (!isFinished(s)) {
-          // 密輸額: 0 から上限までのランダムな整数（境界も混ぜる）
-          const max = maxSmuggleFor(s);
-          const roll = rng();
-          const amount =
-            roll < 0.1 ? 0 : roll < 0.2 ? max : Math.floor(rng() * (max + 1));
+          // 密輸額: 選べる4択からランダムに選ぶ
+          const options = availableSmuggles(s).filter((o) => o.enabled);
+          const picked = options[Math.floor(rng() * options.length)];
+          expect(picked).toBeDefined();
 
-          s = toInspect(s, amount);
+          s = toInspect(s, picked!.value);
           expect(grandTotal(s)).toBe(GRAND_TOTAL);
 
           if (canDoubt(s) && rng() < 0.5) {
@@ -147,7 +146,7 @@ describe('FR-13 純粋性', () => {
     const g = newGame(10);
     const before = snapshot(g);
 
-    submitSmuggle(g, 30_000_000);
+    submitSmuggle(g, 25_000_000);
     createGame(15);
     availableCalls(g);
     canDoubt(g);
@@ -156,7 +155,7 @@ describe('FR-13 純粋性', () => {
     judgeWinner(g);
     expect(snapshot(g)).toEqual(before);
 
-    const inspecting = toInspect(newGame(10), 60_000_000);
+    const inspecting = toInspect(newGame(10), 100_000_000);
     const beforeInspect = snapshot(inspecting);
     pass(inspecting);
     doubt(inspecting, 50_000_000);
@@ -165,23 +164,23 @@ describe('FR-13 純粋性', () => {
     revealToInspector(inspecting);
     expect(snapshot(inspecting)).toEqual(beforeInspect);
 
-    const settled = playDoubt(newGame(10), 60_000_000, 50_000_000);
+    const settled = playDoubt(newGame(10), 100_000_000, 50_000_000);
     const beforeSettled = snapshot(settled);
     nextRound(settled);
     expect(snapshot(settled)).toEqual(beforeSettled);
   });
 
   it('AC-13-1: history 配列も破壊されない（新しい配列が作られる）', () => {
-    const s = playPass(newGame(10), 10_000_000);
+    const s = playPass(newGame(10), 25_000_000);
     const t = unwrap(nextRound(s));
-    const u = playPass(t, 20_000_000);
+    const u = playPass(t, 50_000_000);
     expect(s.history).toHaveLength(1);
     expect(u.history).toHaveLength(2);
     expect(u.history).not.toBe(s.history);
   });
 
   it('AC-13-2: 同じ入力に対して常に同じ結果を返す（乱数・日付に依存しない）', () => {
-    const g = toInspect(newGame(10), 60_000_000);
+    const g = toInspect(newGame(10), 100_000_000);
     const a = unwrap(doubt(g, 50_000_000));
     const b = unwrap(doubt(g, 50_000_000));
     expect(a).toEqual(b);

@@ -8,6 +8,9 @@ export type PlayerId = 'P1' | 'P2';
 /** 1ラウンドで選べるコール額（離散3択） */
 export type CallOption = 25_000_000 | 50_000_000 | 100_000_000;
 
+/** 1ラウンドで選べる密輸額（離散4択・CLAUDE.md §1.3） */
+export type SmuggleOption = 0 | 25_000_000 | 50_000_000 | 100_000_000;
+
 /** 各プレイヤーが密輸人を務める回数 */
 export type RoundsPerPlayer = 10 | 15 | 20;
 
@@ -75,6 +78,7 @@ export type GameErrorCode =
   | 'AMOUNT_NEGATIVE'
   | 'AMOUNT_OVER_LIMIT'
   | 'AMOUNT_OVER_BALANCE'
+  | 'AMOUNT_NOT_ALLOWED'
   | 'CALL_NOT_AVAILABLE'
   | 'INVALID_ROUNDS';
 
@@ -94,6 +98,13 @@ export interface CallAvailability {
   readonly reason: string | null;
 }
 
+export interface SmuggleAvailability {
+  readonly value: SmuggleOption;
+  readonly enabled: boolean;
+  /** 無効な理由（有効なら null） */
+  readonly reason: string | null;
+}
+
 // --- 定数（CLAUDE.md §1.1 / §1.3 / §1.4） ---
 
 /** 自国口座の初期値: 1億匹 */
@@ -106,6 +117,8 @@ export const TOTAL_PER_PLAYER = INITIAL_HOME + INITIAL_FOREIGN;
 export const MAX_SMUGGLE = 100_000_000;
 
 export const CALL_OPTIONS: readonly CallOption[] = [25_000_000, 50_000_000, 100_000_000];
+/** 密輸額の4択（CLAUDE.md §1.3）。0匹は常に選べる。 */
+export const SMUGGLE_OPTIONS: readonly SmuggleOption[] = [0, 25_000_000, 50_000_000, 100_000_000];
 export const ROUNDS_CHOICES: readonly RoundsPerPlayer[] = [10, 15, 20];
 
 export const PLAYER_IDS: readonly PlayerId[] = ['P1', 'P2'];
@@ -126,6 +139,10 @@ export function isRoundsPerPlayer(n: number): n is RoundsPerPlayer {
 
 export function isCallOption(n: number): n is CallOption {
   return CALL_OPTIONS.includes(n as CallOption);
+}
+
+export function isSmuggleOption(n: number): n is SmuggleOption {
+  return SMUGGLE_OPTIONS.includes(n as SmuggleOption);
 }
 
 export function opponentOf(id: PlayerId): PlayerId {

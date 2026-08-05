@@ -6,7 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   availableCalls,
+  availableSmuggles,
   canDoubt,
+  maxSmuggleOptionFor,
   inspectorOf,
   judgeOutcome,
   maxSmuggleFor,
@@ -29,14 +31,26 @@ describe('FR-03 密輸額の入力', () => {
     expect(unwrapErr(validateSmuggle(newGame(), 100_000_001)).code).toBe('AMOUNT_OVER_LIMIT');
   });
 
-  it('AC-03-4: 相手国口座ちょうど（3000万匹）は受理される', () => {
-    const s = withAccounts(newGame(), { P1: { foreign: 30_000_000 } });
-    expect(unwrap(validateSmuggle(s, 30_000_000))).toBe(30_000_000);
+  it('AC-03-4: 相手国口座ちょうど（5000万匹）は受理される', () => {
+    const s = withAccounts(newGame(), { P1: { foreign: 50_000_000 } });
+    expect(unwrap(validateSmuggle(s, 50_000_000))).toBe(50_000_000);
   });
 
-  it('AC-03-5: 相手国口座を1匹超えると AMOUNT_OVER_BALANCE で拒否される', () => {
-    const s = withAccounts(newGame(), { P1: { foreign: 30_000_000 } });
-    expect(unwrapErr(validateSmuggle(s, 30_000_001)).code).toBe('AMOUNT_OVER_BALANCE');
+  it('AC-03-5: 相手国口座を超える選択肢は AMOUNT_OVER_BALANCE で拒否される', () => {
+    const s = withAccounts(newGame(), { P1: { foreign: 50_000_000 } });
+    expect(unwrapErr(validateSmuggle(s, 100_000_000)).code).toBe('AMOUNT_OVER_BALANCE');
+  });
+
+  it('AC-03-8: 4択にない額は AMOUNT_NOT_ALLOWED で拒否される', () => {
+    for (const bad of [1, 10_000_000, 25_000_001, 30_000_000, 60_000_000, 99_999_999]) {
+      expect(unwrapErr(validateSmuggle(newGame(), bad)).code).toBe('AMOUNT_NOT_ALLOWED');
+    }
+  });
+
+  it('AC-03-9: 4択（0 / 2500万 / 5000万 / 1億）はすべて受理される', () => {
+    for (const good of [0, 25_000_000, 50_000_000, 100_000_000]) {
+      expect(unwrap(validateSmuggle(newGame(), good))).toBe(good);
+    }
   });
 
   it('AC-03-6: 負値は AMOUNT_NEGATIVE で拒否される', () => {
@@ -52,6 +66,49 @@ describe('FR-03 密輸額の入力', () => {
   it('maxSmuggleFor は min(1億, 相手国口座) を返す', () => {
     expect(maxSmuggleFor(newGame())).toBe(100_000_000);
     expect(maxSmuggleFor(withAccounts(newGame(), { P1: { foreign: 7_000_000 } }))).toBe(7_000_000);
+  });
+});
+
+describe('密輸4択の可否（CLAUDE.md §1.3）', () => {
+  it('4択が 0 / 2500万 / 5000万 / 1億 の順で返る', () => {
+    expect(availableSmuggles(newGame()).map((s) => s.value)).toEqual([
+      0, 25_000_000, 50_000_000, 100_000_000,
+    ]);
+  });
+
+  it('相手国口座が潤沢なら4択すべて有効', () => {
+    expect(availableSmuggles(newGame()).every((s) => s.enabled)).toBe(true);
+  });
+
+  it('残高が足りない選択肢だけが無効になる', () => {
+    const cases: ReadonlyArray<readonly [number, readonly boolean[]]> = [
+      [300_000_000, [true, true, true, true]],
+      [100_000_000, [true, true, true, true]],
+      [99_999_999, [true, true, true, false]],
+      [50_000_000, [true, true, true, false]],
+      [49_999_999, [true, true, false, false]],
+      [25_000_000, [true, true, false, false]],
+      [24_999_999, [true, false, false, false]],
+      [0, [true, false, false, false]],
+    ];
+    for (const [foreign, expected] of cases) {
+      const s = withAccounts(newGame(), { P1: { foreign } });
+      expect(availableSmuggles(s).map((o) => o.enabled), `foreign=${foreign}`).toEqual([...expected]);
+    }
+  });
+
+  it('0匹は原資が尽きても常に選べる', () => {
+    const s = withAccounts(newGame(), { P1: { foreign: 0 } });
+    expect(availableSmuggles(s)[0]).toEqual({ value: 0, enabled: true, reason: null });
+    expect(maxSmuggleOptionFor(s)).toBe(0);
+  });
+
+  it('maxSmuggleOptionFor は選べる最大の選択肢を返す', () => {
+    expect(maxSmuggleOptionFor(newGame())).toBe(100_000_000);
+    expect(maxSmuggleOptionFor(withAccounts(newGame(), { P1: { foreign: 60_000_000 } }))).toBe(
+      50_000_000,
+    );
+    expect(maxSmuggleOptionFor(withAccounts(newGame(), { P1: { foreign: 10_000_000 } }))).toBe(0);
   });
 });
 
