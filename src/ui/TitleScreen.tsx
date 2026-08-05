@@ -1,8 +1,10 @@
 import { useGameStore } from '../store/gameStore';
+import { hasSeenTutorial } from '../tutorial/seen';
 
 export function TitleScreen() {
   const goSetup = useGameStore((s) => s.goSetup);
   const goTutorial = useGameStore((s) => s.goTutorial);
+  const firstVisit = !hasSeenTutorial();
 
   return (
     <div className="screen title-screen">
@@ -16,16 +18,27 @@ export function TitleScreen() {
         </p>
       </header>
 
+      {firstVisit && (
+        <div className="first-visit">
+          <p>はじめてですか？ 2分の研修でルールが分かります。</p>
+          <button type="button" className="btn btn-primary" onClick={goTutorial}>
+            遊び方を見る（推奨）
+          </button>
+        </div>
+      )}
+
       <div className="menu">
-        <button type="button" className="btn btn-primary" onClick={() => goSetup('pvp')}>
+        <button type="button" className={firstVisit ? 'btn' : 'btn btn-primary'} onClick={() => goSetup('pvp')}>
           2人で対戦（パス＆プレイ）
         </button>
         <button type="button" className="btn" onClick={() => goSetup('cpu')}>
           CPUと対戦
         </button>
-        <button type="button" className="btn btn-ghost" onClick={goTutorial}>
-          遊び方（チュートリアル）
-        </button>
+        {!firstVisit && (
+          <button type="button" className="btn btn-ghost" onClick={goTutorial}>
+            遊び方（チュートリアル）
+          </button>
+        )}
       </div>
     </div>
   );
