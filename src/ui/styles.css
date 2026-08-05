@@ -621,3 +621,90 @@ body {
   font-style: italic;
   margin: 0 0 14px;
 }
+
+/* --- 戦績 / CPU（要件⑧） --- */
+
+.standings {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.standings-title {
+  font-size: 0.92rem;
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+
+.standings-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.standing {
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 4px;
+  text-align: center;
+}
+
+.standing-num {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--pink);
+}
+
+.standing-label {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.history-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.history-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 0.76rem;
+  color: var(--muted);
+  padding: 6px 0;
+  border-bottom: 1px solid #2a2320;
+}
+
+.history-mode {
+  background: var(--bg-card-2);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+.history-winner {
+  margin-left: auto;
+  color: var(--text);
+}
+
+.cpu-thinking {
+  text-align: center;
+  padding: 40px 16px;
+}
+
+.cpu-thinking-text {
+  color: var(--muted);
+  font-size: 1rem;
+  margin: 0;
+  animation: pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}

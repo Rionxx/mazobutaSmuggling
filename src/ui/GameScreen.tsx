@@ -8,8 +8,10 @@ import { HandoffPhase } from './HandoffPhase';
 import { InspectPhase } from './InspectPhase';
 import { ResultPhase } from './ResultPhase';
 import { SmugglePhase } from './SmugglePhase';
+import { useCpuTurn } from './useCpuTurn';
 
 export function GameScreen() {
+  const cpuThinking = useCpuTurn();
   const state = useGameStore((s) => s.state);
   const mode = useGameStore((s) => s.mode);
   const error = useGameStore((s) => s.error);
@@ -51,11 +53,19 @@ export function GameScreen() {
         </div>
       )}
 
-      {state.phase === 'smuggle' && <SmugglePhase state={state} mode={mode} />}
+      {cpuThinking ? (
+        <div className="phase cpu-thinking">
+          <p className="cpu-thinking-text">豚長官が考えている…</p>
+        </div>
+      ) : (
+        <>
+          {state.phase === 'smuggle' && <SmugglePhase state={state} mode={mode} />}
       {state.phase === 'handoff' && <HandoffPhase state={state} mode={mode} />}
       {state.phase === 'inspect' && <InspectPhase state={state} mode={mode} />}
       {state.phase === 'call' && <CallPhase state={state} mode={mode} />}
-      {state.phase === 'result' && <ResultPhase state={state} mode={mode} />}
+          {state.phase === 'result' && <ResultPhase state={state} mode={mode} />}
+        </>
+      )}
     </div>
   );
 }

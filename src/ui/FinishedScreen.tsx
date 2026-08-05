@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { judgeWinner } from '../core/game';
 import type { GameState } from '../core/types';
 import { useGameStore } from '../store/gameStore';
@@ -5,6 +6,7 @@ import type { GameMode } from '../appTypes';
 import { formatHiki } from '../theme/format';
 import { nameOf } from '../theme/players';
 import { tauntForFinal } from '../theme/taunt';
+import { saveRecord } from '../history/storage';
 
 interface Props {
   state: GameState;
@@ -17,6 +19,22 @@ export function FinishedScreen({ state, mode }: Props) {
 
   const winner = judgeWinner(state);
   const taunt = tauntForFinal(state, winner);
+
+  // 【要件⑧】対戦結果を localStorage へ保存する。StrictMode の二重実行で
+  // 二重保存されないよう ref でガードする。
+  const saved = useRef(false);
+  useEffect(() => {
+    if (saved.current) return;
+    saved.current = true;
+    saveRecord({
+      playedAt: new Date().toISOString(),
+      mode,
+      roundsPerPlayer: state.roundsPerPlayer,
+      homeP1: state.accounts.P1.home,
+      homeP2: state.accounts.P2.home,
+      winner: winner.kind === 'win' ? winner.playerId : null,
+    });
+  }, [mode, state, winner]);
 
   return (
     <div className="screen finished">

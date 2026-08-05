@@ -1,10 +1,14 @@
+import { useState } from 'react';
 import { useGameStore } from '../store/gameStore';
+import { clearRecords, loadRecords } from '../history/storage';
+import { Standings } from './Standings';
 import { hasSeenTutorial } from '../tutorial/seen';
 
 export function TitleScreen() {
   const goSetup = useGameStore((s) => s.goSetup);
   const goTutorial = useGameStore((s) => s.goTutorial);
   const firstVisit = !hasSeenTutorial();
+  const [records, setRecords] = useState(loadRecords);
 
   return (
     <div className="screen title-screen">
@@ -40,6 +44,14 @@ export function TitleScreen() {
           </button>
         )}
       </div>
+
+      <Standings
+        records={records}
+        onClear={() => {
+          clearRecords();
+          setRecords([]);
+        }}
+      />
     </div>
   );
 }
