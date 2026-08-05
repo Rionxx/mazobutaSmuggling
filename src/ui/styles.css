@@ -534,3 +534,27 @@ body {
 .btn-call:disabled .call-penalty {
   color: var(--danger);
 }
+
+/* --- チュートリアル --- */
+
+.first-visit {
+  background: #2e2419;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  padding: 14px 16px 8px;
+  margin-top: 24px;
+}
+
+.first-visit p {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+}
+
+.tutorial-para {
+  font-size: 0.95rem;
+  margin: 0 0 12px;
+}
+
+.tutorial-step .btn-primary {
+  margin-top: 16px;
+}
