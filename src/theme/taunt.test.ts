@@ -61,28 +61,28 @@ describe('FR-17 状況別の煽りテキスト', () => {
   });
 
   it('大型パスと小口パスで文言が変わる', () => {
-    const big = tauntForRound({ ...baseResult, caseAmount: 80_000_000, smuggled: 80_000_000 });
-    const small = tauntForRound({ ...baseResult, caseAmount: 1_000_000, smuggled: 1_000_000 });
+    const big = tauntForRound({ ...baseResult, caseAmount: 100_000_000, smuggled: 100_000_000 });
+    const small = tauntForRound({ ...baseResult, caseAmount: 25_000_000, smuggled: 25_000_000 });
     expect(big.tone).toBe('pass');
     expect(big.headline).not.toBe(small.headline);
   });
 
-  it('コールをわずかに上回った密輸には「紙一重」系が選ばれる', () => {
+  it('コールを1段階だけ上回った密輸には「紙一重」系が選ばれる', () => {
     const narrow = tauntForRound({
       ...baseResult,
-      caseAmount: 25_000_001,
+      caseAmount: 50_000_000,
       outcome: 'smuggler-win',
       call: 25_000_000,
-      smuggled: 25_000_001,
+      smuggled: 50_000_000,
       penaltyRequested: 12_500_000,
       penaltyPaid: 12_500_000,
     });
     const wide = tauntForRound({
       ...baseResult,
-      caseAmount: 90_000_000,
+      caseAmount: 100_000_000,
       outcome: 'smuggler-win',
       call: 25_000_000,
-      smuggled: 90_000_000,
+      smuggled: 100_000_000,
       penaltyRequested: 12_500_000,
       penaltyPaid: 12_500_000,
     });
@@ -110,7 +110,7 @@ describe('FR-17 状況別の煽りテキスト', () => {
   it('AC-17-4: どの状況でも undefined にならず、必ず文言が返る', () => {
     const outcomes = ['pass', 'inspector-win', 'smuggler-win'] as const;
     for (const outcome of outcomes) {
-      for (const caseAmount of [0, 1, 25_000_000, 50_000_000, 100_000_000]) {
+      for (const caseAmount of [0, 25_000_000, 50_000_000, 100_000_000]) {
         for (let roundIndex = 0; roundIndex < 8; roundIndex += 1) {
           const t = tauntForRound({
             ...baseResult,
@@ -164,9 +164,9 @@ describe('密輸フェーズの煽り', () => {
 describe('実ゲームの結果に対して煽りが付く（FR-15）', () => {
   it('パス / 没収 / ペナルティ の各分岐で文言が得られる', () => {
     for (const s of [
-      playPass(newGame(), 30_000_000),
-      playDoubt(newGame(), 20_000_000, 25_000_000),
-      playDoubt(newGame(), 60_000_000, 50_000_000),
+      playPass(newGame(), 25_000_000),
+      playDoubt(newGame(), 25_000_000, 50_000_000),
+      playDoubt(newGame(), 100_000_000, 50_000_000),
     ]) {
       const r = s.lastResult;
       expect(r).not.toBeNull();

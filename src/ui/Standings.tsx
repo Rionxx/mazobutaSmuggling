@@ -1,6 +1,7 @@
 import { formatHiki } from '../theme/format';
-import { nameOf } from '../theme/players';
 import { standingsOf, type MatchRecord } from '../history/storage';
+import { resolveName } from '../players/names';
+import { useGameStore } from '../store/gameStore';
 
 interface Props {
   records: readonly MatchRecord[];
@@ -9,6 +10,7 @@ interface Props {
 
 /** 【要件⑧】タイトル画面の戦績表示。 */
 export function Standings({ records, onClear }: Props) {
+  const names = useGameStore((st) => st.names);
   const s = standingsOf(records);
   if (s.total === 0) return null;
 
@@ -19,7 +21,7 @@ export function Standings({ records, onClear }: Props) {
       <div className="standings-row">
         <div className="standing">
           <span className="standing-num">{s.p1Wins}</span>
-          <span className="standing-label">{nameOf('P1')} 勝</span>
+          <span className="standing-label">{names.P1} 勝</span>
         </div>
         <div className="standing">
           <span className="standing-num">{s.draws}</span>
@@ -27,7 +29,7 @@ export function Standings({ records, onClear }: Props) {
         </div>
         <div className="standing">
           <span className="standing-num">{s.p2Wins}</span>
-          <span className="standing-label">{nameOf('P2')} / CPU 勝</span>
+          <span className="standing-label">{names.P2} / CPU 勝</span>
         </div>
       </div>
 
@@ -40,7 +42,7 @@ export function Standings({ records, onClear }: Props) {
               {formatHiki(r.homeP1)} 対 {formatHiki(r.homeP2)}
             </span>
             <span className="history-winner">
-              {r.winner === null ? '引き分け' : `${nameOf(r.winner, r.mode)} 勝ち`}
+              {r.winner === null ? '引き分け' : `${resolveName(names, r.winner, r.mode)} 勝ち`}
             </span>
           </li>
         ))}

@@ -6,6 +6,7 @@ import { CallPhase } from './CallPhase';
 import { FinishedScreen } from './FinishedScreen';
 import { HandoffPhase } from './HandoffPhase';
 import { InspectPhase } from './InspectPhase';
+import { InterrogationPhase } from './InterrogationPhase';
 import { ResultPhase } from './ResultPhase';
 import { SmugglePhase } from './SmugglePhase';
 import { useCpuTurn } from './useCpuTurn';
@@ -13,6 +14,7 @@ import { useCpuTurn } from './useCpuTurn';
 export function GameScreen() {
   const cpuThinking = useCpuTurn();
   const state = useGameStore((s) => s.state);
+  const interrogation = useGameStore((s) => s.interrogation);
   const mode = useGameStore((s) => s.mode);
   const error = useGameStore((s) => s.error);
   const clearError = useGameStore((s) => s.clearError);
@@ -26,7 +28,13 @@ export function GameScreen() {
 
   const smugglerId = smugglerOf(state);
   // 秘匿フェーズでは口座パネルも出さない（相手の残高から密輸額を推測されないため）
-  const hideAccounts = state.phase === 'handoff';
+  const interrogating =
+    state.phase === 'inspect' && interrogation.stage !== 'idle' && interrogation.stage !== 'answered';
+  // 秘匿フェーズと、端末を渡す尋問ステップでは口座パネルも出さない
+  const hideAccounts =
+    state.phase === 'handoff' ||
+    interrogation.stage === 'to-smuggler' ||
+    interrogation.stage === 'to-inspector';
 
   return (
     <div className="screen game-screen">
@@ -42,7 +50,7 @@ export function GameScreen() {
         </button>
       </div>
 
-      {!hideAccounts && <AccountsPanel state={state} mode={mode} smugglerId={smugglerId} />}
+      {!hideAccounts && <AccountsPanel state={state} smugglerId={smugglerId} />}
 
       {error !== null && (
         <div className="error-banner" role="alert">
@@ -53,17 +61,22 @@ export function GameScreen() {
         </div>
       )}
 
-      {cpuThinking ? (
+      {cpuThinking && !interrogating ? (
         <div className="phase cpu-thinking">
           <p className="cpu-thinking-text">豚長官が考えている…</p>
         </div>
       ) : (
         <>
-          {state.phase === 'smuggle' && <SmugglePhase state={state} mode={mode} />}
-      {state.phase === 'handoff' && <HandoffPhase state={state} mode={mode} />}
-      {state.phase === 'inspect' && <InspectPhase state={state} mode={mode} />}
-      {state.phase === 'call' && <CallPhase state={state} mode={mode} />}
-          {state.phase === 'result' && <ResultPhase state={state} mode={mode} />}
+          {state.phase === 'smuggle' && <SmugglePhase state={state} />}
+          {state.phase === 'handoff' && <HandoffPhase state={state} />}
+          {state.phase === 'inspect' &&
+            (interrogating ? (
+              <InterrogationPhase state={state} />
+            ) : (
+              <InspectPhase state={state} />
+            ))}
+          {state.phase === 'call' && <CallPhase state={state} />}
+          {state.phase === 'result' && <ResultPhase state={state} />}
         </>
       )}
     </div>

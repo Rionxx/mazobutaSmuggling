@@ -1,13 +1,10 @@
 import { availableCalls, inspectorOf, penaltyFor, smugglerOf } from '../core/rules';
 import type { GameState } from '../core/types';
 import { useGameStore } from '../store/gameStore';
-import type { GameMode } from '../appTypes';
 import { formatHiki } from '../theme/format';
-import { nameOf } from '../theme/players';
 
 interface Props {
   state: GameState;
-  mode: GameMode;
 }
 
 /**
@@ -15,9 +12,10 @@ interface Props {
  * 有効/無効の判定もペナルティ額も core（availableCalls / penaltyFor）から取る。
  * UI 側では一切計算しない。
  */
-export function CallPhase({ state, mode }: Props) {
+export function CallPhase({ state }: Props) {
   const doubt = useGameStore((s) => s.doubt);
   const cancelDoubt = useGameStore((s) => s.cancelDoubt);
+  const nameOf = useGameStore((s) => s.nameOf);
 
   const inspectorId = inspectorOf(state);
   const smugglerId = smugglerOf(state);
@@ -28,10 +26,10 @@ export function CallPhase({ state, mode }: Props) {
     <div className="phase">
       <h2 className="screen-title">コール額を宣言する</h2>
       <p className="note">
-        宣言した額<strong>以上</strong>が入っていれば、{nameOf(inspectorId, mode)} の勝ち。
+        宣言した額<strong>以上</strong>が入っていれば、{nameOf(inspectorId)} の勝ち。
         中身を全額没収します。
         <br />
-        下回っていれば {nameOf(smugglerId, mode)} の勝ち。密輸は成立し、さらに
+        下回っていれば {nameOf(smugglerId)} の勝ち。密輸は成立し、さらに
         <strong>コール額の50%</strong>をあなたが支払います。
       </p>
 

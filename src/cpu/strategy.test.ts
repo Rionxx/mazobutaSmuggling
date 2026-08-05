@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { doubt, isFinished, nextRound, pass, revealToInspector, submitSmuggle } from '../core/game';
-import { availableCalls, canDoubt, maxSmuggleFor } from '../core/rules';
+import { availableCalls, availableSmuggles, canDoubt, maxSmuggleOptionFor } from '../core/rules';
 import { allNonNegative, grandTotal, newGame, withAccounts } from '../core/testHelpers';
 import { TOTAL_PER_PLAYER, type GameState } from '../core/types';
 import { decideInspection, decideSmuggle, makeRng } from './strategy';
@@ -53,7 +53,7 @@ function unwrapState(r: ReturnType<typeof pass>): GameState {
 }
 
 describe('FR-18 CPU は合法手しか返さない', () => {
-  it('AC-18-2: 密輸額は常に 0 〜 min(1億, 相手国口座) の整数', () => {
+  it('AC-18-2: 密輸額は常に4択のうち有効なものから選ばれる', () => {
     const rng = makeRng(42);
     const states: GameState[] = [
       newGame(),
@@ -67,12 +67,11 @@ describe('FR-18 CPU は合法手しか返さない', () => {
     ];
 
     for (const base of states) {
+      const allowed = availableSmuggles(base).filter((o) => o.enabled).map((o) => o.value);
       for (let i = 0; i < 300; i += 1) {
         const amount = decideSmuggle(base, rng);
-        const max = maxSmuggleFor(base);
         expect(Number.isInteger(amount)).toBe(true);
-        expect(amount).toBeGreaterThanOrEqual(0);
-        expect(amount).toBeLessThanOrEqual(max);
+        expect(allowed, `amount=${amount}`).toContain(amount);
         expect(submitSmuggle(base, amount).ok).toBe(true);
       }
     }
@@ -82,7 +81,7 @@ describe('FR-18 CPU は合法手しか返さない', () => {
     const rng = makeRng(7);
     for (const home of [12_500_000, 20_000_000, 25_000_000, 49_999_999, 50_000_000, 300_000_000]) {
       const base = withAccounts(newGame(), { P2: { home } });
-      const inspecting = unwrapState(revealToInspector(unwrapState(submitSmuggle(base, 30_000_000))));
+      const inspecting = unwrapState(revealToInspector(unwrapState(submitSmuggle(base, 25_000_000))));
       for (let i = 0; i < 300; i += 1) {
         const action = decideInspection(inspecting, rng);
         if (action.kind === 'doubt') {
@@ -114,7 +113,7 @@ describe('FR-18 CPU は合法手しか返さない', () => {
       expect(decideSmuggle(g, a)).toBe(decideSmuggle(g, b));
     }
 
-    const inspecting = unwrapState(revealToInspector(unwrapState(submitSmuggle(g, 40_000_000))));
+    const inspecting = unwrapState(revealToInspector(unwrapState(submitSmuggle(g, 50_000_000))));
     const c = makeRng(555);
     const d = makeRng(555);
     for (let i = 0; i < 50; i += 1) {
@@ -125,10 +124,11 @@ describe('FR-18 CPU は合法手しか返さない', () => {
   it('異なるシードでは行動が分かれる（固定行動ではない）', () => {
     const g = newGame();
     const results = new Set<number>();
-    for (let seed = 1; seed <= 40; seed += 1) {
+    for (let seed = 1; seed <= 80; seed += 1) {
       results.add(decideSmuggle(g, makeRng(seed * 131)));
     }
-    expect(results.size).toBeGreaterThan(3);
+    // 4択なので最低でも3種類は出てほしい
+    expect(results.size).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -159,15 +159,15 @@ describe('CPU 同士で完走できる', () => {
     }
     expect(amounts.some((a) => a === 0)).toBe(true);
     expect(amounts.some((a) => a > 25_000_000)).toBe(true);
-    expect(new Set(amounts).size).toBeGreaterThan(5);
+    expect(new Set(amounts).size).toBeGreaterThanOrEqual(3);
   });
 
-  it('査察官がダウトできない状況では密輸人が上限まで運ぶ', () => {
+  it('査察官がダウトできない状況では密輸人が選べる最大額を運ぶ', () => {
     const base = withAccounts(newGame(), { P2: { home: 0 } });
     expect(canDoubt(base)).toBe(false);
     const rng = makeRng(1);
     for (let i = 0; i < 50; i += 1) {
-      expect(decideSmuggle(base, rng)).toBe(maxSmuggleFor(base));
+      expect(decideSmuggle(base, rng)).toBe(maxSmuggleOptionFor(base));
     }
   });
 

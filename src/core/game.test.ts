@@ -75,13 +75,13 @@ describe('FR-01 / FR-02 ゲーム生成とターン定義', () => {
 
 describe('FR-04 フェーズ遷移と画面秘匿', () => {
   it('AC-04-1: 密輸額を提出すると handoff（秘匿）フェーズになる', () => {
-    const s = unwrap(submitSmuggle(newGame(), 30_000_000));
+    const s = unwrap(submitSmuggle(newGame(), 25_000_000));
     expect(s.phase).toBe('handoff');
-    expect(s.caseAmount).toBe(30_000_000);
+    expect(s.caseAmount).toBe(25_000_000);
   });
 
   it('AC-04-2: 受け渡し後は inspect フェーズになる', () => {
-    const s = unwrap(revealToInspector(unwrap(submitSmuggle(newGame(), 30_000_000))));
+    const s = unwrap(revealToInspector(unwrap(submitSmuggle(newGame(), 25_000_000))));
     expect(s.phase).toBe('inspect');
   });
 
@@ -94,24 +94,24 @@ describe('FR-04 フェーズ遷移と画面秘匿', () => {
   });
 
   it('chooseDoubt で call フェーズへ、cancelDoubt で inspect へ戻れる', () => {
-    const s = toInspect(newGame(), 10_000_000);
+    const s = toInspect(newGame(), 25_000_000);
     const c = unwrap(chooseDoubt(s));
     expect(c.phase).toBe('call');
     expect(unwrap(cancelDoubt(c)).phase).toBe('inspect');
   });
 
   it('AC-19-1: 有効なコールが無いと chooseDoubt は CALL_NOT_AVAILABLE', () => {
-    const s = toInspect(withAccounts(newGame(), { P2: { home: 12_000_000 } }), 10_000_000);
+    const s = toInspect(withAccounts(newGame(), { P2: { home: 12_000_000 } }), 25_000_000);
     expect(unwrapErr(chooseDoubt(s)).code).toBe('CALL_NOT_AVAILABLE');
   });
 
   it('AC-19-2: 有効なコールが無い状態でのダウト提出も拒否される', () => {
-    const s = toInspect(withAccounts(newGame(), { P2: { home: 12_000_000 } }), 10_000_000);
+    const s = toInspect(withAccounts(newGame(), { P2: { home: 12_000_000 } }), 25_000_000);
     expect(unwrapErr(doubt(s, 25_000_000)).code).toBe('CALL_NOT_AVAILABLE');
   });
 
   it('AC-06-6: 無効なコール額の提出は core が拒否する（UI を信用しない）', () => {
-    const s = toInspect(withAccounts(newGame(), { P2: { home: 30_000_000 } }), 10_000_000);
+    const s = toInspect(withAccounts(newGame(), { P2: { home: 30_000_000 } }), 25_000_000);
     // 上限 6000万 → 1億は無効、2500万/5000万は有効
     expect(unwrapErr(doubt(s, 100_000_000)).code).toBe('CALL_NOT_AVAILABLE');
     expect(unwrap(doubt(s, 50_000_000)).phase).toBe('result');
@@ -120,14 +120,14 @@ describe('FR-04 フェーズ遷移と画面秘匿', () => {
 
 describe('FR-05 判定分岐① パス', () => {
   it('AC-05-1: 密輸額が密輸人の 相手国 → 自国 へ全額移る', () => {
-    const s = playPass(newGame(), 30_000_000);
-    expect(s.accounts.P1).toEqual({ home: 130_000_000, foreign: 270_000_000 });
+    const s = playPass(newGame(), 25_000_000);
+    expect(s.accounts.P1).toEqual({ home: 125_000_000, foreign: 275_000_000 });
     expect(s.lastResult?.outcome).toBe('pass');
-    expect(s.lastResult?.smuggled).toBe(30_000_000);
+    expect(s.lastResult?.smuggled).toBe(25_000_000);
   });
 
   it('AC-05-2: 査察官の口座は一切変化しない', () => {
-    const s = playPass(newGame(), 30_000_000);
+    const s = playPass(newGame(), 25_000_000);
     expect(s.accounts.P2).toEqual({ home: 100_000_000, foreign: 300_000_000 });
   });
 
@@ -143,7 +143,7 @@ describe('FR-05 判定分岐① パス', () => {
   });
 
   it('パス時の RoundResult は call が null でペナルティが 0', () => {
-    const r = playPass(newGame(), 30_000_000).lastResult;
+    const r = playPass(newGame(), 25_000_000).lastResult;
     expect(r?.call).toBeNull();
     expect(r?.seized).toBe(0);
     expect(r?.penaltyRequested).toBe(0);
@@ -152,13 +152,13 @@ describe('FR-05 判定分岐① パス', () => {
 });
 
 describe('FR-07 判定分岐② / ③ ダウト・査察官の勝ち', () => {
-  it('AC-07-1: コール 2500万 > 密輸額 2000万 → 没収', () => {
-    const s = playDoubt(newGame(), 20_000_000, 25_000_000);
+  it('AC-07-1: コール 5000万 > 密輸額 2500万 → 没収', () => {
+    const s = playDoubt(newGame(), 25_000_000, 50_000_000);
     expect(s.lastResult?.outcome).toBe('inspector-win');
     // 査察官 P2 が 2000万を得る / 密輸人 P1 の相手国口座が 2000万減る
-    expect(s.accounts.P2).toEqual({ home: 120_000_000, foreign: 300_000_000 });
-    expect(s.accounts.P1).toEqual({ home: 100_000_000, foreign: 280_000_000 });
-    expect(s.lastResult?.seized).toBe(20_000_000);
+    expect(s.accounts.P2).toEqual({ home: 125_000_000, foreign: 300_000_000 });
+    expect(s.accounts.P1).toEqual({ home: 100_000_000, foreign: 275_000_000 });
+    expect(s.lastResult?.seized).toBe(25_000_000);
     expect(s.lastResult?.penaltyPaid).toBe(0);
   });
 
@@ -185,29 +185,29 @@ describe('FR-07 判定分岐② / ③ ダウト・査察官の勝ち', () => {
   });
 
   it('密輸人の自国口座は没収時に変化しない（相手国口座から引かれる）', () => {
-    const s = playDoubt(newGame(), 40_000_000, 50_000_000);
+    const s = playDoubt(newGame(), 50_000_000, 50_000_000);
     expect(s.accounts.P1.home).toBe(100_000_000);
-    expect(s.accounts.P1.foreign).toBe(260_000_000);
+    expect(s.accounts.P1.foreign).toBe(250_000_000);
   });
 });
 
 describe('FR-08 判定分岐④ ダウト・密輸人の勝ち（＋ペナルティ）', () => {
-  it('AC-08-1: 密輸額6000万 / コール5000万 → 密輸成立 + ペナルティ2500万', () => {
-    const s = playDoubt(newGame(), 60_000_000, 50_000_000);
+  it('AC-08-1: 密輸額1億 / コール5000万 → 密輸成立 + ペナルティ2500万', () => {
+    const s = playDoubt(newGame(), 100_000_000, 50_000_000);
     expect(s.lastResult?.outcome).toBe('smuggler-win');
-    // P1: home 1億 + 6000万(密輸) + 2500万(ペナルティ) = 1億8500万 / foreign 3億 - 6000万
-    expect(s.accounts.P1).toEqual({ home: 185_000_000, foreign: 240_000_000 });
+    // P1: home 1億 + 1億(密輸) + 2500万(ペナルティ) = 2億2500万 / foreign 3億 - 1億
+    expect(s.accounts.P1).toEqual({ home: 225_000_000, foreign: 200_000_000 });
     // P2: home 1億 - 2500万
     expect(s.accounts.P2).toEqual({ home: 75_000_000, foreign: 300_000_000 });
     expect(s.lastResult?.penaltyRequested).toBe(25_000_000);
     expect(s.lastResult?.penaltyPaid).toBe(25_000_000);
   });
 
-  it('AC-08-2【境界】: コール額 + 1匹（2500万1匹）で密輸人の勝ち', () => {
-    const s = playDoubt(newGame(), 25_000_001, 25_000_000);
+  it('AC-08-2【境界】: コールの1段階上（5000万 vs 2500万コール）で密輸人の勝ち', () => {
+    const s = playDoubt(newGame(), 50_000_000, 25_000_000);
     expect(s.lastResult?.outcome).toBe('smuggler-win');
     expect(s.lastResult?.penaltyRequested).toBe(12_500_000);
-    expect(s.accounts.P1.home).toBe(100_000_000 + 25_000_001 + 12_500_000);
+    expect(s.accounts.P1.home).toBe(100_000_000 + 50_000_000 + 12_500_000);
     expect(s.accounts.P2.home).toBe(87_500_000);
   });
 
@@ -225,7 +225,7 @@ describe('FR-08 判定分岐④ ダウト・密輸人の勝ち（＋ペナルテ
     // ペナルティ要求 2500万に対し、査察官の残高は 2600万 → 全額払える
     const full = playDoubt(
       withAccounts(newGame(), { P2: { home: 26_000_000 } }),
-      60_000_000,
+      100_000_000,
       50_000_000,
     );
     expect(full.lastResult?.penaltyRequested).toBe(25_000_000);
@@ -234,7 +234,7 @@ describe('FR-08 判定分岐④ ダウト・密輸人の勝ち（＋ペナルテ
     // 要求 2500万に対し残高 2500万ちょうど（×2 = 5000万 で 5000万コールが有効）
     const exact = playDoubt(
       withAccounts(newGame(), { P2: { home: 25_000_000 } }),
-      60_000_000,
+      100_000_000,
       50_000_000,
     );
     expect(exact.lastResult?.penaltyPaid).toBe(25_000_000);
@@ -251,8 +251,9 @@ describe('FR-08 判定分岐④ ダウト・密輸人の勝ち（＋ペナルテ
       const g = withAccounts(newGame(), { P2: { home } });
       for (const call of [25_000_000, 50_000_000] as const) {
         if (call > home * 2) continue;
-        // call == 密輸額 は査察官勝ちなので、密輸額はコールより 1匹多くする
-        const s = playDoubt(g, call + 1, call);
+        // call == 密輸額 は査察官勝ちなので、コールを抜ける1段階上の選択肢を使う
+        const breaking = call === 25_000_000 ? 50_000_000 : 100_000_000;
+        const s = playDoubt(g, breaking, call);
         expect(s.lastResult?.outcome).toBe('smuggler-win');
         expect(s.lastResult?.penaltyPaid).toBe(s.lastResult?.penaltyRequested);
         expect(s.accounts.P2.home).toBeGreaterThanOrEqual(0);
@@ -262,7 +263,7 @@ describe('FR-08 判定分岐④ ダウト・密輸人の勝ち（＋ペナルテ
 
   it('派生事実: 1億コールは絶対に負けない（密輸上限も1億のため call ≧ 密輸額 が常に成立）', () => {
     // 密輸額の上限は MAX_SMUGGLE = 1億匹。よって 1億コールは常に inspector-win になる。
-    for (const amount of [0, 1, 99_999_999, 100_000_000]) {
+    for (const amount of [0, 25_000_000, 50_000_000, 100_000_000]) {
       const s = playDoubt(newGame(), amount, 100_000_000);
       expect(s.lastResult?.outcome).toBe('inspector-win');
       expect(s.lastResult?.penaltyPaid).toBe(0);
@@ -314,7 +315,7 @@ describe('FR-10 勝敗判定', () => {
 
 describe('ラウンド進行', () => {
   it('nextRound で caseAmount がクリアされ、次の密輸フェーズへ進む', () => {
-    const s = unwrap(nextRound(playPass(newGame(), 30_000_000)));
+    const s = unwrap(nextRound(playPass(newGame(), 25_000_000)));
     expect(s.phase).toBe('smuggle');
     expect(s.roundIndex).toBe(1);
     expect(s.caseAmount).toBeNull();
@@ -322,8 +323,8 @@ describe('ラウンド進行', () => {
 
   it('history にラウンド結果が追記される', () => {
     let s = newGame(10);
-    s = unwrap(nextRound(playPass(s, 10_000_000)));
-    s = unwrap(nextRound(playDoubt(s, 30_000_000, 25_000_000)));
+    s = unwrap(nextRound(playPass(s, 25_000_000)));
+    s = unwrap(nextRound(playDoubt(s, 50_000_000, 25_000_000)));
     expect(s.history).toHaveLength(2);
     expect(s.history[0]?.outcome).toBe('pass');
     expect(s.history[1]?.outcome).toBe('smuggler-win');

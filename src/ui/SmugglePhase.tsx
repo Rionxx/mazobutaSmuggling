@@ -1,87 +1,65 @@
-import { useState } from 'react';
-import { maxSmuggleFor, smugglerOf } from '../core/rules';
+import { availableSmuggles, smugglerOf } from '../core/rules';
 import type { GameState } from '../core/types';
 import { useGameStore } from '../store/gameStore';
-import type { GameMode } from '../appTypes';
-import { formatHiki, parseHikiInput } from '../theme/format';
-import { nameOf } from '../theme/players';
+import { formatHiki } from '../theme/format';
 import { tauntForSmuggler } from '../theme/taunt';
 
 interface Props {
   state: GameState;
-  mode: GameMode;
 }
 
-/** 密輸額の入力（0〜1億匹・1匹単位・相手国口座が上限） */
-export function SmugglePhase({ state, mode }: Props) {
+/** 各選択肢がどのコールを抜けるか（CLAUDE.md §1.3 / §1.4 の帰結） */
+function hintFor(value: number): string {
+  switch (value) {
+    case 0:
+      return 'ダウトされても失うものはない';
+    case 25_000_000:
+      return 'どのコールにも抜かれる。だが疑われにくい';
+    case 50_000_000:
+      return '2,500万コールだけを抜ける';
+    default:
+      return '1億コール以外はすべて抜ける';
+  }
+}
+
+/** 密輸額の4択（CLAUDE.md §1.3）。残高で選べない選択肢は非活性。 */
+export function SmugglePhase({ state }: Props) {
   const submit = useGameStore((s) => s.submitSmuggle);
-  const [raw, setRaw] = useState('');
-  const [localError, setLocalError] = useState<string | null>(null);
+  const nameOf = useGameStore((s) => s.nameOf);
 
   const smugglerId = smugglerOf(state);
-  const max = maxSmuggleFor(state);
-  const parsed = parseHikiInput(raw);
-
-  const handleSubmit = () => {
-    if (parsed === null) {
-      setLocalError('金額は 0 以上の整数（1匹単位）で入力してください。');
-      return;
-    }
-    setLocalError(null);
-    submit(parsed);
-  };
-
-  const quickAmounts = [0, 25_000_000, 25_000_001, 50_000_000, 50_000_001, max].filter(
-    (n, i, arr) => n <= max && arr.indexOf(n) === i,
-  );
+  const options = availableSmuggles(state);
 
   return (
     <div className="phase">
-      <h2 className="screen-title">
-        {nameOf(smugglerId, mode)} の密輸ターン
-      </h2>
+      <h2 className="screen-title">{nameOf(smugglerId)} の密輸ターン</h2>
       <p className="note">
-        相手国口座から <strong>{formatHiki(max)}</strong> までケースに詰められます。
-        <br />
-        入力したら端末を相手に渡します。<strong>この画面を見られないように。</strong>
+        ケースに詰める匹数を選びます。詰めた分だけ相手国口座から減り、通れば自国口座に入ります。
       </p>
 
       <p className="taunt-inline">{tauntForSmuggler(state, smugglerId)}</p>
 
-      <label className="field">
-        <span className="field-label">ケースに詰める匹数</span>
-        <input
-          className="field-input"
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          value={raw}
-          placeholder="0"
-          onChange={(e) => {
-            setRaw(e.target.value);
-            setLocalError(null);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') handleSubmit();
-          }}
-        />
-      </label>
-
-      <p className="preview">{parsed === null ? '—' : formatHiki(parsed)}</p>
-
-      <div className="quick-row">
-        {quickAmounts.map((n) => (
-          <button key={n} type="button" className="btn btn-chip" onClick={() => setRaw(String(n))}>
-            {formatHiki(n)}
+      <div className="smuggle-options">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            className={`btn btn-smuggle${o.value === 0 ? ' is-empty' : ''}`}
+            disabled={!o.enabled}
+            onClick={() => submit(o.value)}
+            title={o.reason ?? undefined}
+          >
+            <span className="smuggle-amount">{formatHiki(o.value)}</span>
+            <span className="smuggle-hint">
+              {o.enabled ? hintFor(o.value) : (o.reason ?? '選択できません')}
+            </span>
           </button>
         ))}
       </div>
 
-      {localError !== null && <p className="error">{localError}</p>}
-
-      <button type="button" className="btn btn-primary" onClick={handleSubmit}>
-        ケースを閉じて渡す
-      </button>
+      <p className="note">
+        残りの相手国口座: <strong>{formatHiki(state.accounts[smugglerId].foreign)}</strong>
+      </p>
     </div>
   );
 }

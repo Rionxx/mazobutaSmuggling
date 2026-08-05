@@ -32,7 +32,7 @@ describe('store は core の薄いラッパである', () => {
   beforeEach(reset);
 
   it('ダウトの結果が core を直接呼んだ結果と一致する', () => {
-    driveToInspect(60_000_000);
+    driveToInspect(100_000_000);
     const beforeStore = current();
 
     store().doubt(50_000_000);
@@ -43,7 +43,7 @@ describe('store は core の薄いラッパである', () => {
   });
 
   it('パスの結果が core を直接呼んだ結果と一致する', () => {
-    driveToInspect(30_000_000);
+    driveToInspect(25_000_000);
     const beforeStore = current();
 
     store().pass();
@@ -53,15 +53,15 @@ describe('store は core の薄いラッパである', () => {
   it('密輸提出と受け渡しも core と一致する', () => {
     store().start(10);
     const g = current();
-    store().submitSmuggle(30_000_000);
-    expect(current()).toEqual(unwrap(submitSmuggle(g, 30_000_000)));
+    store().submitSmuggle(25_000_000);
+    expect(current()).toEqual(unwrap(submitSmuggle(g, 25_000_000)));
     const h = current();
     store().reveal();
     expect(current()).toEqual(unwrap(revealToInspector(h)));
   });
 
   it('ペナルティ額が core の penaltyFor と一致する', () => {
-    driveToInspect(60_000_000);
+    driveToInspect(100_000_000);
     store().doubt(50_000_000);
     const r = current().lastResult;
     expect(r?.penaltyRequested).toBe(penaltyFor(50_000_000));
@@ -76,7 +76,7 @@ describe('FR-06 / FR-19 無効なコールは store を経由しても通らな�
     store().start(10);
     // 査察官 P2 の自国口座を 3000万に（上限 6000万 → 1億コールは無効）
     useGameStore.setState({ state: withAccounts(current(), { P2: { home: 30_000_000 } }) });
-    store().submitSmuggle(10_000_000);
+    store().submitSmuggle(25_000_000);
     store().reveal();
 
     const before = current();
@@ -90,7 +90,7 @@ describe('FR-06 / FR-19 無効なコールは store を経由しても通らな�
   it('有効なコールは通る', () => {
     store().start(10);
     useGameStore.setState({ state: withAccounts(current(), { P2: { home: 30_000_000 } }) });
-    store().submitSmuggle(10_000_000);
+    store().submitSmuggle(25_000_000);
     store().reveal();
 
     store().doubt(50_000_000);
@@ -101,7 +101,7 @@ describe('FR-06 / FR-19 無効なコールは store を経由しても通らな�
   it('AC-19-1: 有効なコールが無いとき chooseDoubt は state を進めない', () => {
     store().start(10);
     useGameStore.setState({ state: withAccounts(current(), { P2: { home: 12_000_000 } }) });
-    store().submitSmuggle(10_000_000);
+    store().submitSmuggle(25_000_000);
     store().reveal();
 
     expect(availableCalls(current()).every((c) => !c.enabled)).toBe(true);
