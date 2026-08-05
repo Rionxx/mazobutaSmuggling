@@ -17,6 +17,7 @@ import {
 import type { CallOption, GameError, GameState, PlayerId, Result, RoundsPerPlayer } from '../core/types';
 
 import type { GameMode, Screen } from '../appTypes';
+import { useOnlineStore } from './onlineStore';
 import { loadNames, resolveName, saveNames, type PlayerNames } from '../players/names';
 
 /**
@@ -59,6 +60,7 @@ export interface GameStore {
   goNames(mode: GameMode): void;
   goSetup(mode: GameMode): void;
   goTutorial(): void;
+  goRoom(): void;
 
   setNames(names: PlayerNames): void;
   /** 表示名を解決する（CPU モードの P2 は CPU 名） */
@@ -97,6 +99,13 @@ export const useGameStore = create<GameStore>((set, get) => {
     }
   };
 
+  /**
+   * オンライン対戦では判定をサーバ上の core が行う。
+   * ここでは操作をネットワークへ流すだけで、判定は一切書かない。
+   */
+  const online = (): boolean => get().mode === 'online';
+  const net = () => useOnlineStore.getState();
+
   return {
     screen: 'title',
     mode: 'pvp',
@@ -110,6 +119,8 @@ export const useGameStore = create<GameStore>((set, get) => {
     goNames: (mode) => set({ screen: 'names', mode, state: null, error: null }),
     goSetup: (mode) => set({ screen: 'setup', mode, state: null, error: null }),
     goTutorial: () => set({ screen: 'tutorial', state: null, error: null }),
+    goRoom: () =>
+      set({ screen: 'room', mode: 'online', state: null, error: null, interrogation: IDLE_INTERROGATION }),
 
     setNames: (names) => {
       saveNames(names);
@@ -117,18 +128,32 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
     nameOf: (id) => resolveName(get().names, id, get().mode),
 
-    beginInterrogation: () => set({ interrogation: { ...get().interrogation, stage: 'asking' } }),
+    beginInterrogation: () =>
+      online()
+        ? net().beginInterrogation()
+        : set({ interrogation: { ...get().interrogation, stage: 'asking' } }),
     askQuestion: (questionId) =>
-      set({ interrogation: { ...get().interrogation, stage: 'to-smuggler', questionId } }),
+      online()
+        ? net().askQuestion(questionId)
+        : set({ interrogation: { ...get().interrogation, stage: 'to-smuggler', questionId } }),
     handToSmuggler: () => set({ interrogation: { ...get().interrogation, stage: 'answering' } }),
     answerQuestion: (answerId) =>
-      set({
-        interrogation: { ...get().interrogation, stage: 'to-inspector', answerId, used: true },
-      }),
+      online()
+        ? net().answerQuestion(answerId)
+        : set({
+            interrogation: { ...get().interrogation, stage: 'to-inspector', answerId, used: true },
+          }),
     handBackToInspector: () =>
       set({ interrogation: { ...get().interrogation, stage: 'answered' } }),
     cancelInterrogation: () =>
-      set({ interrogation: { ...get().interrogation, stage: get().interrogation.used ? 'answered' : 'idle' } }),
+      online()
+        ? net().cancelInterrogation()
+        : set({
+            interrogation: {
+              ...get().interrogation,
+              stage: get().interrogation.used ? 'answered' : 'idle',
+            },
+          }),
 
     start: (rounds, firstPlayer = 'P1') => {
       const r = createGame(rounds, firstPlayer);
@@ -139,13 +164,18 @@ export const useGameStore = create<GameStore>((set, get) => {
       }
     },
 
-    submitSmuggle: (amount) => apply((s) => submitSmuggle(s, amount)),
-    reveal: () => apply(revealToInspector),
+    submitSmuggle: (amount) =>
+      online() ? net().submitSmuggle(amount as never) : apply((s) => submitSmuggle(s, amount)),
+    reveal: () => (online() ? undefined : apply(revealToInspector)),
     chooseDoubt: () => apply(chooseDoubt),
     cancelDoubt: () => apply(cancelDoubt),
-    pass: () => apply(pass),
-    doubt: (call) => apply((s) => doubt(s, call)),
+    pass: () => (online() ? net().pass() : apply(pass)),
+    doubt: (call) => (online() ? net().doubt(call) : apply((s) => doubt(s, call))),
     next: () => {
+      if (online()) {
+        net().next();
+        return;
+      }
       apply(nextRound);
       set({ interrogation: IDLE_INTERROGATION });
     },
