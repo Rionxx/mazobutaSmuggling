@@ -61,12 +61,19 @@ export interface RoomView {
   readonly started: boolean;
 }
 
+export interface ExchangeView {
+  readonly questionId: string;
+  readonly answerId: string;
+}
+
 /** 尋問は演出のみ。サーバは中身を検証せず、そのまま相手へ中継する。 */
 export interface InterrogationView {
   readonly stage: 'idle' | 'asking' | 'answering' | 'answered';
   readonly questionId: string | null;
   readonly answerId: string | null;
   readonly used: boolean;
+  /** 確定したやり取りの記録（古い順） */
+  readonly log: readonly ExchangeView[];
 }
 
 // --- クライアント → サーバ ---
@@ -87,6 +94,7 @@ export type ClientMessage =
   | { readonly type: 'begin-interrogation' }
   | { readonly type: 'ask-question'; readonly questionId: string }
   | { readonly type: 'answer-question'; readonly answerId: string }
+  | { readonly type: 'press-further' }
   | { readonly type: 'cancel-interrogation' }
   | { readonly type: 'leave' };
 

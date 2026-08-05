@@ -41,12 +41,20 @@ export type InterrogationStage =
   | 'to-inspector'
   | 'answered';
 
+/** 1往復ぶんのやり取り */
+export interface Exchange {
+  readonly questionId: string;
+  readonly answerId: string;
+}
+
 export interface InterrogationState {
   readonly stage: InterrogationStage;
   readonly questionId: string | null;
   readonly answerId: string | null;
-  /** このラウンドで既に尋問を使ったか（1ラウンド1回） */
+  /** このラウンドで既に尋問を使ったか */
   readonly used: boolean;
+  /** 確定したやり取りの記録（古い順） */
+  readonly log: readonly Exchange[];
 }
 
 const IDLE_INTERROGATION: InterrogationState = {
@@ -54,6 +62,7 @@ const IDLE_INTERROGATION: InterrogationState = {
   questionId: null,
   answerId: null,
   used: false,
+  log: [],
 };
 
 export type { GameMode, Screen };
@@ -82,6 +91,9 @@ export interface GameStore {
   handToSmuggler(): void;
   answerQuestion(answerId: string): void;
   handBackToInspector(): void;
+  /** さらに追及する（次の質問を選ぶ画面へ） */
+  pressFurther(): void;
+  /** 会話を打ち切ってパス / ダウトの選択へ戻る */
   cancelInterrogation(): void;
 
   start(rounds: RoundsPerPlayer, total?: TotalPerPlayer, firstPlayer?: PlayerId): void;
@@ -146,12 +158,32 @@ export const useGameStore = create<GameStore>((set, get) => {
         ? net().askQuestion(questionId)
         : set({ interrogation: { ...get().interrogation, stage: 'to-smuggler', questionId } }),
     handToSmuggler: () => set({ interrogation: { ...get().interrogation, stage: 'answering' } }),
-    answerQuestion: (answerId) =>
-      online()
-        ? net().answerQuestion(answerId)
-        : set({
-            interrogation: { ...get().interrogation, stage: 'to-inspector', answerId, used: true },
-          }),
+    answerQuestion: (answerId) => {
+      if (online()) return net().answerQuestion(answerId);
+      const it = get().interrogation;
+      const questionId = it.questionId;
+      set({
+        interrogation: {
+          ...it,
+          stage: 'to-inspector',
+          answerId,
+          used: true,
+          log: questionId === null ? it.log : [...it.log, { questionId, answerId }],
+        },
+      });
+    },
+
+    pressFurther: () => {
+      if (online()) return net().pressFurther();
+      set({
+        interrogation: {
+          ...get().interrogation,
+          stage: 'asking',
+          questionId: null,
+          answerId: null,
+        },
+      });
+    },
     handBackToInspector: () =>
       set({ interrogation: { ...get().interrogation, stage: 'answered' } }),
     cancelInterrogation: () =>

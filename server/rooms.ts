@@ -50,7 +50,11 @@ const IDLE_INTERROGATION: InterrogationView = {
   questionId: null,
   answerId: null,
   used: false,
+  log: [],
 };
+
+/** 1ラウンドで許される追及の最大往復数（CLAUDE.md §1.9） */
+const MAX_EXCHANGES = 3;
 
 export type Rng = () => number;
 
@@ -265,7 +269,9 @@ export function handleGameMessage(room: Room, seat: Seat, msg: ClientMessage): v
 
     case 'begin-interrogation': {
       if (seat.playerId !== inspector) return fail(seat, 'NOT_YOUR_TURN', '査察官のみ操作できます。');
-      if (room.interrogation.used) return fail(seat, 'ALREADY_USED', '尋問は1ラウンドに1回までです。');
+      if (room.interrogation.log.length >= MAX_EXCHANGES) {
+        return fail(seat, 'MAX_EXCHANGES', `追及は1ラウンドに${MAX_EXCHANGES}回までです。`);
+      }
       room.interrogation = { ...room.interrogation, stage: 'asking' };
       return broadcastState(room);
     }
@@ -285,11 +291,30 @@ export function handleGameMessage(room: Room, seat: Seat, msg: ClientMessage): v
       if (room.interrogation.stage !== 'answering') {
         return fail(seat, 'WRONG_STAGE', 'いまは回答するタイミングではありません。');
       }
+      const questionId = room.interrogation.questionId;
       room.interrogation = {
         ...room.interrogation,
         stage: 'answered',
         answerId: msg.answerId,
         used: true,
+        log:
+          questionId === null
+            ? room.interrogation.log
+            : [...room.interrogation.log, { questionId, answerId: msg.answerId }],
+      };
+      return broadcastState(room);
+    }
+
+    case 'press-further': {
+      if (seat.playerId !== inspector) return fail(seat, 'NOT_YOUR_TURN', '査察官のみ操作できます。');
+      if (room.interrogation.log.length >= MAX_EXCHANGES) {
+        return fail(seat, 'MAX_EXCHANGES', `追及は1ラウンドに${MAX_EXCHANGES}回までです。`);
+      }
+      room.interrogation = {
+        ...room.interrogation,
+        stage: 'asking',
+        questionId: null,
+        answerId: null,
       };
       return broadcastState(room);
     }

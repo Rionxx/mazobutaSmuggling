@@ -78,6 +78,7 @@ export interface OnlineStore {
   beginInterrogation(): void;
   askQuestion(questionId: string): void;
   answerQuestion(answerId: string): void;
+  pressFurther(): void;
   cancelInterrogation(): void;
 }
 
@@ -174,6 +175,7 @@ export const useOnlineStore = create<OnlineStore>((set, get) => {
     beginInterrogation: () => ensure().send({ type: 'begin-interrogation' }),
     askQuestion: (questionId) => ensure().send({ type: 'ask-question', questionId }),
     answerQuestion: (answerId) => ensure().send({ type: 'answer-question', answerId }),
+    pressFurther: () => ensure().send({ type: 'press-further' }),
     cancelInterrogation: () => ensure().send({ type: 'cancel-interrogation' }),
   };
 });

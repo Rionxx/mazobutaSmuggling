@@ -36,6 +36,7 @@ export function OnlineGame() {
         questionId: interrogation.questionId,
         answerId: interrogation.answerId,
         used: interrogation.used,
+        log: interrogation.log,
       },
     });
   }, [interrogation]);
