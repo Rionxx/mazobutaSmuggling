@@ -1,14 +1,11 @@
 import { availableSmuggles, smugglerOf } from '../core/rules';
 import type { GameState } from '../core/types';
 import { useGameStore } from '../store/gameStore';
-import type { GameMode } from '../appTypes';
 import { formatHiki } from '../theme/format';
-import { nameOf } from '../theme/players';
 import { tauntForSmuggler } from '../theme/taunt';
 
 interface Props {
   state: GameState;
-  mode: GameMode;
 }
 
 /** 各選択肢がどのコールを抜けるか（CLAUDE.md §1.3 / §1.4 の帰結） */
@@ -26,15 +23,16 @@ function hintFor(value: number): string {
 }
 
 /** 密輸額の4択（CLAUDE.md §1.3）。残高で選べない選択肢は非活性。 */
-export function SmugglePhase({ state, mode }: Props) {
+export function SmugglePhase({ state }: Props) {
   const submit = useGameStore((s) => s.submitSmuggle);
+  const nameOf = useGameStore((s) => s.nameOf);
 
   const smugglerId = smugglerOf(state);
   const options = availableSmuggles(state);
 
   return (
     <div className="phase">
-      <h2 className="screen-title">{nameOf(smugglerId, mode)} の密輸ターン</h2>
+      <h2 className="screen-title">{nameOf(smugglerId)} の密輸ターン</h2>
       <p className="note">
         ケースに詰める匹数を選びます。詰めた分だけ相手国口座から減り、通れば自国口座に入ります。
       </p>

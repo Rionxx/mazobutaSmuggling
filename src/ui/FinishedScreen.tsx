@@ -4,7 +4,6 @@ import type { GameState } from '../core/types';
 import { useGameStore } from '../store/gameStore';
 import type { GameMode } from '../appTypes';
 import { formatHiki } from '../theme/format';
-import { nameOf } from '../theme/players';
 import { tauntForFinal } from '../theme/taunt';
 import { saveRecord } from '../history/storage';
 
@@ -16,6 +15,7 @@ interface Props {
 export function FinishedScreen({ state, mode }: Props) {
   const goTitle = useGameStore((s) => s.goTitle);
   const goSetup = useGameStore((s) => s.goSetup);
+  const nameOf = useGameStore((s) => s.nameOf);
 
   const winner = judgeWinner(state);
   const taunt = tauntForFinal(state, winner);
@@ -43,7 +43,7 @@ export function FinishedScreen({ state, mode }: Props) {
       <p className="final-verdict">
         {winner.kind === 'draw'
           ? '引き分け。1匹の差もつかなかった。'
-          : `${nameOf(winner.playerId, mode)} の勝ち`}
+          : `${nameOf(winner.playerId)} の勝ち`}
       </p>
 
       <div className="final-scores">
@@ -54,7 +54,7 @@ export function FinishedScreen({ state, mode }: Props) {
               winner.kind === 'win' && winner.playerId === id ? ' is-winner' : ''
             }`}
           >
-            <div className="final-name">{nameOf(id, mode)}</div>
+            <div className="final-name">{nameOf(id)}</div>
             <div className="final-home">{formatHiki(state.accounts[id].home)}</div>
             <div className="final-foreign">
               相手国口座 {formatHiki(state.accounts[id].foreign)}（判定に含まない）

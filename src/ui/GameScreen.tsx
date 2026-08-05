@@ -42,7 +42,7 @@ export function GameScreen() {
         </button>
       </div>
 
-      {!hideAccounts && <AccountsPanel state={state} mode={mode} smugglerId={smugglerId} />}
+      {!hideAccounts && <AccountsPanel state={state} smugglerId={smugglerId} />}
 
       {error !== null && (
         <div className="error-banner" role="alert">
@@ -59,11 +59,11 @@ export function GameScreen() {
         </div>
       ) : (
         <>
-          {state.phase === 'smuggle' && <SmugglePhase state={state} mode={mode} />}
-      {state.phase === 'handoff' && <HandoffPhase state={state} mode={mode} />}
-      {state.phase === 'inspect' && <InspectPhase state={state} mode={mode} />}
-      {state.phase === 'call' && <CallPhase state={state} mode={mode} />}
-          {state.phase === 'result' && <ResultPhase state={state} mode={mode} />}
+          {state.phase === 'smuggle' && <SmugglePhase state={state} />}
+      {state.phase === 'handoff' && <HandoffPhase state={state} />}
+      {state.phase === 'inspect' && <InspectPhase state={state} />}
+      {state.phase === 'call' && <CallPhase state={state} />}
+          {state.phase === 'result' && <ResultPhase state={state} />}
         </>
       )}
     </div>

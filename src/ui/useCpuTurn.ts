@@ -9,7 +9,7 @@ import { useEffect, useRef } from 'react';
 import { inspectorOf, smugglerOf } from '../core/rules';
 import { decideInspection, decideSmuggle, type Rng } from '../cpu/strategy';
 import { useGameStore } from '../store/gameStore';
-import { isCpu } from '../theme/players';
+import { isCpu } from '../players/names';
 
 /** CPU が考えているように見せるための待ち時間（ms） */
 const THINK_MS = 800;

@@ -17,6 +17,7 @@ import {
 import type { CallOption, GameError, GameState, PlayerId, Result, RoundsPerPlayer } from '../core/types';
 
 import type { GameMode, Screen } from '../appTypes';
+import { loadNames, resolveName, saveNames, type PlayerNames } from '../players/names';
 
 export type { GameMode, Screen };
 
@@ -25,10 +26,16 @@ export interface GameStore {
   mode: GameMode;
   state: GameState | null;
   error: GameError | null;
+  names: PlayerNames;
 
   goTitle(): void;
+  goNames(mode: GameMode): void;
   goSetup(mode: GameMode): void;
   goTutorial(): void;
+
+  setNames(names: PlayerNames): void;
+  /** 表示名を解決する（CPU モードの P2 は CPU 名） */
+  nameOf(id: PlayerId): string;
 
   start(rounds: RoundsPerPlayer, firstPlayer?: PlayerId): void;
   submitSmuggle(amount: number): void;
@@ -59,10 +66,18 @@ export const useGameStore = create<GameStore>((set, get) => {
     mode: 'pvp',
     state: null,
     error: null,
+    names: loadNames(),
 
     goTitle: () => set({ screen: 'title', state: null, error: null }),
+    goNames: (mode) => set({ screen: 'names', mode, state: null, error: null }),
     goSetup: (mode) => set({ screen: 'setup', mode, state: null, error: null }),
     goTutorial: () => set({ screen: 'tutorial', state: null, error: null }),
+
+    setNames: (names) => {
+      saveNames(names);
+      set({ names });
+    },
+    nameOf: (id) => resolveName(get().names, id, get().mode),
 
     start: (rounds, firstPlayer = 'P1') => {
       const r = createGame(rounds, firstPlayer);

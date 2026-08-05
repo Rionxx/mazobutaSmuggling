@@ -1,23 +1,22 @@
 import type { GameState, PlayerId } from '../core/types';
 import { formatHiki } from '../theme/format';
-import { nameOf } from '../theme/players';
-import type { GameMode } from '../appTypes';
+import { useGameStore } from '../store/gameStore';
 
 interface Props {
   state: GameState;
-  mode: GameMode;
   smugglerId: PlayerId;
   /** 勝敗確定後は自国口座を強調する */
   highlightHome?: boolean;
 }
 
-export function AccountsPanel({ state, mode, smugglerId, highlightHome = false }: Props) {
+export function AccountsPanel({ state, smugglerId, highlightHome = false }: Props) {
+  const nameOf = useGameStore((s) => s.nameOf);
   return (
     <div className="accounts">
       {(['P1', 'P2'] as const).map((id) => (
         <div key={id} className={`account-card${id === smugglerId ? ' is-smuggler' : ''}`}>
           <div className="account-name">
-            {nameOf(id, mode)}
+            {nameOf(id)}
             <span className="role-tag">{id === smugglerId ? '密輸人' : '査察官'}</span>
           </div>
           <dl>
