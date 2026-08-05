@@ -494,3 +494,43 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* --- コール3択（要件⑥） --- */
+
+.call-limit {
+  font-size: 0.84rem;
+  color: var(--muted);
+  background: #100c0b;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.call-options {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.btn-call {
+  margin: 0;
+  text-align: left;
+  padding: 12px 16px;
+}
+
+.call-amount {
+  display: block;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.call-penalty {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.btn-call:disabled .call-penalty {
+  color: var(--danger);
+}
