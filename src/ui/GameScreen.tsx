@@ -2,6 +2,7 @@ import { roundNumberFor } from '../core/game';
 import { smugglerOf } from '../core/rules';
 import { useGameStore } from '../store/gameStore';
 import { AccountsPanel } from './AccountsPanel';
+import { CallPhase } from './CallPhase';
 import { FinishedScreen } from './FinishedScreen';
 import { HandoffPhase } from './HandoffPhase';
 import { InspectPhase } from './InspectPhase';
@@ -53,6 +54,7 @@ export function GameScreen() {
       {state.phase === 'smuggle' && <SmugglePhase state={state} mode={mode} />}
       {state.phase === 'handoff' && <HandoffPhase state={state} mode={mode} />}
       {state.phase === 'inspect' && <InspectPhase state={state} mode={mode} />}
+      {state.phase === 'call' && <CallPhase state={state} mode={mode} />}
       {state.phase === 'result' && <ResultPhase state={state} mode={mode} />}
     </div>
   );
