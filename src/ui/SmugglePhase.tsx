@@ -5,6 +5,7 @@ import { useGameStore } from '../store/gameStore';
 import type { GameMode } from '../appTypes';
 import { formatHiki, parseHikiInput } from '../theme/format';
 import { nameOf } from '../theme/players';
+import { tauntForSmuggler } from '../theme/taunt';
 
 interface Props {
   state: GameState;
@@ -44,6 +45,8 @@ export function SmugglePhase({ state, mode }: Props) {
         <br />
         入力したら端末を相手に渡します。<strong>この画面を見られないように。</strong>
       </p>
+
+      <p className="taunt-inline">{tauntForSmuggler(state, smugglerId)}</p>
 
       <label className="field">
         <span className="field-label">ケースに詰める匹数</span>
