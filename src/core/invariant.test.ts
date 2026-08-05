@@ -1,0 +1,195 @@
+/**
+ * 対応: FR-11（不変条件） / FR-13（純粋性）
+ *
+ * 不変条件:
+ *   両者の (自国口座 + 相手国口座) の総和 = 初期総額 8億匹
+ * これは全判定分岐と、全ラウンド通しの進行で維持されねばならない。
+ */
+
+import { describe, expect, it } from 'vitest';
+import {
+  chooseDoubt,
+  createGame,
+  doubt,
+  isFinished,
+  judgeWinner,
+  nextRound,
+  pass,
+  revealToInspector,
+  submitSmuggle,
+} from './game';
+import { availableCalls, canDoubt, maxSmuggleFor, smugglerOf } from './rules';
+import { CALL_OPTIONS, TOTAL_PER_PLAYER, type CallOption, type GameState } from './types';
+import {
+  allNonNegative,
+  grandTotal,
+  newGame,
+  playDoubt,
+  playPass,
+  toInspect,
+  unwrap,
+  withAccounts,
+} from './testHelpers';
+
+const GRAND_TOTAL = TOTAL_PER_PLAYER * 2; // 8億匹
+
+/** 決定的な擬似乱数（テストを再現可能にする） */
+function makeRng(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1_664_525 + 1_013_904_223) >>> 0;
+    return s / 0x1_0000_0000;
+  };
+}
+
+describe('FR-11 不変条件: 総額 8億匹の保存', () => {
+  it('AC-11-1: 初期状態で 8億匹', () => {
+    expect(grandTotal(newGame())).toBe(GRAND_TOTAL);
+    expect(GRAND_TOTAL).toBe(800_000_000);
+  });
+
+  it('AC-11-1: パス後も 8億匹', () => {
+    for (const amount of [0, 1, 25_000_000, 99_999_999, 100_000_000]) {
+      expect(grandTotal(playPass(newGame(), amount))).toBe(GRAND_TOTAL);
+    }
+  });
+
+  it('AC-11-1: ダウト（査察官の勝ち）後も 8億匹', () => {
+    for (const amount of [0, 1, 20_000_000, 25_000_000]) {
+      const s = playDoubt(newGame(), amount, 25_000_000);
+      expect(s.lastResult?.outcome).toBe('inspector-win');
+      expect(grandTotal(s)).toBe(GRAND_TOTAL);
+    }
+  });
+
+  it('AC-11-1: ダウト（密輸人の勝ち + ペナルティ）後も 8億匹', () => {
+    for (const [amount, call] of [
+      [25_000_001, 25_000_000],
+      [60_000_000, 50_000_000],
+      [100_000_000, 50_000_000],
+    ] as const) {
+      const s = playDoubt(newGame(), amount, call);
+      expect(s.lastResult?.outcome).toBe('smuggler-win');
+      expect(grandTotal(s)).toBe(GRAND_TOTAL);
+    }
+  });
+
+  it('AC-11-1: ペナルティで査察官の自国口座が 0 になっても総額は保存される', () => {
+    // withAccounts は口座を差し替えるため総額が 8億から変わる。
+    // ここではラウンド前後で総額が変化しないことを検証する。
+    const g = withAccounts(newGame(), { P2: { home: 25_000_000 } });
+    const before = grandTotal(g);
+    const s = playDoubt(g, 60_000_000, 50_000_000);
+    expect(s.accounts.P2.home).toBe(0);
+    expect(grandTotal(s)).toBe(before);
+  });
+
+  it('AC-11-2 / AC-11-3: 10/15/20 の全ラウンドをランダムに通しても総額と非負性が保たれる', () => {
+    for (const rounds of [10, 15, 20] as const) {
+      for (let seed = 1; seed <= 20; seed += 1) {
+        const rng = makeRng(seed * 7919 + rounds);
+        let s: GameState = newGame(rounds);
+
+        while (!isFinished(s)) {
+          // 密輸額: 0 から上限までのランダムな整数（境界も混ぜる）
+          const max = maxSmuggleFor(s);
+          const roll = rng();
+          const amount =
+            roll < 0.1 ? 0 : roll < 0.2 ? max : Math.floor(rng() * (max + 1));
+
+          s = toInspect(s, amount);
+          expect(grandTotal(s)).toBe(GRAND_TOTAL);
+
+          if (canDoubt(s) && rng() < 0.5) {
+            const enabled = availableCalls(s).filter((c) => c.enabled);
+            const picked = enabled[Math.floor(rng() * enabled.length)];
+            expect(picked).toBeDefined();
+            s = unwrap(doubt(s, picked!.value));
+          } else {
+            s = unwrap(pass(s));
+          }
+
+          expect(grandTotal(s)).toBe(GRAND_TOTAL);
+          expect(allNonNegative(s)).toBe(true);
+          s = unwrap(nextRound(s));
+        }
+
+        expect(s.history).toHaveLength(rounds * 2);
+        expect(grandTotal(s)).toBe(GRAND_TOTAL);
+        expect(allNonNegative(s)).toBe(true);
+
+        // 勝敗は自国口座のみで決まる
+        const w = judgeWinner(s);
+        if (w.kind === 'draw') {
+          expect(s.accounts.P1.home).toBe(s.accounts.P2.home);
+        } else {
+          const other = w.playerId === 'P1' ? 'P2' : 'P1';
+          expect(s.accounts[w.playerId].home).toBeGreaterThan(s.accounts[other].home);
+        }
+      }
+    }
+  });
+
+  it('AC-11-3: 全口座は常に非負（金額は整数）', () => {
+    const s = playDoubt(newGame(), 100_000_000, 50_000_000);
+    expect(allNonNegative(s)).toBe(true);
+    for (const id of ['P1', 'P2'] as const) {
+      expect(Number.isInteger(s.accounts[id].home)).toBe(true);
+      expect(Number.isInteger(s.accounts[id].foreign)).toBe(true);
+    }
+  });
+});
+
+describe('FR-13 純粋性', () => {
+  const snapshot = (s: GameState) => JSON.parse(JSON.stringify(s)) as unknown;
+
+  it('AC-13-1: core の公開関数は引数 state を破壊しない', () => {
+    const g = newGame(10);
+    const before = snapshot(g);
+
+    submitSmuggle(g, 30_000_000);
+    createGame(15);
+    availableCalls(g);
+    canDoubt(g);
+    maxSmuggleFor(g);
+    smugglerOf(g);
+    judgeWinner(g);
+    expect(snapshot(g)).toEqual(before);
+
+    const inspecting = toInspect(newGame(10), 60_000_000);
+    const beforeInspect = snapshot(inspecting);
+    pass(inspecting);
+    doubt(inspecting, 50_000_000);
+    doubt(inspecting, 100_000_000);
+    chooseDoubt(inspecting);
+    revealToInspector(inspecting);
+    expect(snapshot(inspecting)).toEqual(beforeInspect);
+
+    const settled = playDoubt(newGame(10), 60_000_000, 50_000_000);
+    const beforeSettled = snapshot(settled);
+    nextRound(settled);
+    expect(snapshot(settled)).toEqual(beforeSettled);
+  });
+
+  it('AC-13-1: history 配列も破壊されない（新しい配列が作られる）', () => {
+    const s = playPass(newGame(10), 10_000_000);
+    const t = unwrap(nextRound(s));
+    const u = playPass(t, 20_000_000);
+    expect(s.history).toHaveLength(1);
+    expect(u.history).toHaveLength(2);
+    expect(u.history).not.toBe(s.history);
+  });
+
+  it('AC-13-2: 同じ入力に対して常に同じ結果を返す（乱数・日付に依存しない）', () => {
+    const g = toInspect(newGame(10), 60_000_000);
+    const a = unwrap(doubt(g, 50_000_000));
+    const b = unwrap(doubt(g, 50_000_000));
+    expect(a).toEqual(b);
+
+    for (const call of CALL_OPTIONS as readonly CallOption[]) {
+      expect(availableCalls(g).find((c) => c.value === call)).toEqual(
+        availableCalls(g).find((c) => c.value === call),
+      );
+    }
+  });
+});
