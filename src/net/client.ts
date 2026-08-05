@@ -12,6 +12,14 @@ export interface NetClientHandlers {
   onStatus(status: ConnectionStatus): void;
 }
 
+/** WebSocket 版と Supabase 版で共通の口。store はこの型しか知らない。 */
+export interface Transport {
+  readonly isOpen: boolean;
+  connect(): void;
+  send(msg: ClientMessage): void;
+  close(): void;
+}
+
 /** 開発時は同一ホストの 8787、本番は同一オリジンの /ws を想定する。 */
 export function defaultServerUrl(): string {
   const configured = import.meta.env.VITE_GAME_SERVER;
@@ -22,7 +30,7 @@ export function defaultServerUrl(): string {
   return `${proto}//${location.host}/ws`;
 }
 
-export class NetClient {
+export class NetClient implements Transport {
   private ws: WebSocket | null = null;
   private queue: ClientMessage[] = [];
 
@@ -95,4 +103,26 @@ export class NetClient {
       ws.close();
     }
   }
+}
+
+
+/**
+ * 環境に応じてトランスポートを選ぶ。
+ * VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY があれば Supabase、
+ * なければローカルの WebSocket サーバ（npm run server）を使う。
+ */
+export async function createTransport(handlers: NetClientHandlers): Promise<Transport> {
+  const { readSupabaseConfig, SupabaseTransport } = await import('./supabaseTransport');
+  const config = readSupabaseConfig();
+  if (config !== null) return new SupabaseTransport(handlers, config);
+  return new NetClient(handlers);
+}
+
+/** いま使われるバックエンドの名前（UI の案内に使う）。 */
+export function backendName(): 'supabase' | 'websocket' {
+  const url = import.meta.env.VITE_SUPABASE_URL;
+  const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+  return typeof url === 'string' && url !== '' && typeof key === 'string' && key !== ''
+    ? 'supabase'
+    : 'websocket';
 }

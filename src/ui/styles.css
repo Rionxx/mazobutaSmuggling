@@ -1002,3 +1002,18 @@ body {
 .btn-turn.is-selected .turn-num {
   color: var(--gold);
 }
+
+.room-pending {
+  text-align: center;
+  padding: 24px 0;
+}
+
+.room-code-box .btn-tiny {
+  margin-top: 8px;
+}
+
+.backend-note {
+  font-size: 0.72rem;
+  opacity: 0.7;
+  text-align: right;
+}

@@ -4,7 +4,8 @@
  */
 
 import { create } from 'zustand';
-import { NetClient, type ConnectionStatus } from '../net/client';
+import { createTransport, type ConnectionStatus, type Transport } from '../net/client';
+import type { ClientMessage } from '../net/protocol';
 import {
   toClientState,
   type InterrogationView,
@@ -83,7 +84,9 @@ export interface OnlineStore {
 }
 
 export const useOnlineStore = create<OnlineStore>((set, get) => {
-  let client: NetClient | null = null;
+  let client: Transport | null = null;
+  /** 生成中に積まれたメッセージ */
+  let pending: ClientMessage[] = [];
 
   const handle = (msg: ServerMessage): void => {
     switch (msg.type) {
@@ -111,14 +114,28 @@ export const useOnlineStore = create<OnlineStore>((set, get) => {
     }
   };
 
-  const ensure = (): NetClient => {
-    if (client === null) {
-      client = new NetClient({
-        onMessage: handle,
-        onStatus: (status) => set({ status }),
-      });
+  /**
+   * トランスポートは動的 import で作るため非同期。
+   * 生成前に呼ばれたメッセージはキューに積み、生成後にまとめて送る。
+   */
+  const send = (msg: ClientMessage): void => {
+    if (client !== null) {
+      client.send(msg);
+      return;
     }
-    return client;
+    pending.push(msg);
+    if (pending.length > 1) return; // 生成はすでに走っている
+
+    set({ status: 'connecting' });
+    void createTransport({
+      onMessage: handle,
+      onStatus: (status) => set({ status }),
+    }).then((transport) => {
+      client = transport;
+      const queued = pending;
+      pending = [];
+      for (const m of queued) transport.send(m);
+    });
   };
 
   return {
@@ -137,22 +154,23 @@ export const useOnlineStore = create<OnlineStore>((set, get) => {
 
     createRoom: (name) => {
       set({ error: null, opponentLeft: false });
-      ensure().send({ type: 'create-room', name });
+      send({ type: 'create-room', name });
     },
     joinRoom: (code, name) => {
       set({ error: null, opponentLeft: false });
-      ensure().send({ type: 'join-room', code, name });
+      send({ type: 'join-room', code, name });
     },
     tryRejoin: () => {
       const saved = loadSession();
       if (saved === null) return false;
-      ensure().send({ type: 'rejoin', code: saved.code, token: saved.token });
+      send({ type: 'rejoin', code: saved.code, token: saved.token });
       return true;
     },
     leave: () => {
       client?.send({ type: 'leave' });
       client?.close();
       client = null;
+      pending = [];
       saveSession(null);
       set({
         status: 'idle',
@@ -167,15 +185,15 @@ export const useOnlineStore = create<OnlineStore>((set, get) => {
     clearError: () => set({ error: null }),
 
     startGame: (roundsPerPlayer, totalPerPlayer) =>
-      ensure().send({ type: 'start-game', roundsPerPlayer, totalPerPlayer }),
-    submitSmuggle: (amount) => ensure().send({ type: 'submit-smuggle', amount }),
-    pass: () => ensure().send({ type: 'pass' }),
-    doubt: (call) => ensure().send({ type: 'doubt', call }),
-    next: () => ensure().send({ type: 'next-round' }),
-    beginInterrogation: () => ensure().send({ type: 'begin-interrogation' }),
-    askQuestion: (questionId) => ensure().send({ type: 'ask-question', questionId }),
-    answerQuestion: (answerId) => ensure().send({ type: 'answer-question', answerId }),
-    pressFurther: () => ensure().send({ type: 'press-further' }),
-    cancelInterrogation: () => ensure().send({ type: 'cancel-interrogation' }),
+      send({ type: 'start-game', roundsPerPlayer, totalPerPlayer }),
+    submitSmuggle: (amount) => send({ type: 'submit-smuggle', amount }),
+    pass: () => send({ type: 'pass' }),
+    doubt: (call) => send({ type: 'doubt', call }),
+    next: () => send({ type: 'next-round' }),
+    beginInterrogation: () => send({ type: 'begin-interrogation' }),
+    askQuestion: (questionId) => send({ type: 'ask-question', questionId }),
+    answerQuestion: (answerId) => send({ type: 'answer-question', answerId }),
+    pressFurther: () => send({ type: 'press-further' }),
+    cancelInterrogation: () => send({ type: 'cancel-interrogation' }),
   };
 });

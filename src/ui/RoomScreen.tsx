@@ -5,6 +5,7 @@ import { useGameStore } from '../store/gameStore';
 import { useOnlineStore } from '../store/onlineStore';
 import { MAX_NAME_LENGTH, messageFor, validateName } from '../players/names';
 import { ROOM_CODE_LENGTH, isValidRoomCode, normalizeRoomCode } from '../net/protocol';
+import { backendName } from '../net/client';
 import { OnlineGame } from './OnlineGame';
 
 type Tab = 'choose' | 'create' | 'join';
@@ -21,6 +22,7 @@ export function RoomScreen() {
   const [code, setCode] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
   const [total, setTotal] = useState<TotalPerPlayer>(TOTAL_CHOICES[0] ?? 1_000_000_000);
+  const [copied, setCopied] = useState(false);
 
   // 対戦中はゲーム画面へ
   if (online.room !== null && online.room.started) {
@@ -59,6 +61,18 @@ export function RoomScreen() {
           <span className="room-code-label">ルームコード</span>
           <span className="room-code">{room.code}</span>
           <span className="room-code-hint">この4文字を相手に伝えてください</span>
+          <button
+            type="button"
+            className="btn btn-tiny"
+            onClick={() => {
+              void navigator.clipboard?.writeText(room.code).then(
+                () => setCopied(true),
+                () => setCopied(false),
+              );
+            }}
+          >
+            {copied ? 'コピーしました' : 'コードをコピー'}
+          </button>
         </div>
 
         <div className="room-players">
@@ -177,6 +191,34 @@ export function RoomScreen() {
         </div>
       )}
 
+      {tab === 'create' && (
+        <div className="room-pending">
+          {online.status === 'error' || online.error !== null ? (
+            <>
+              <p className="error">
+                {online.error ?? '対戦サーバに接続できませんでした。'}
+              </p>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  const v = commitName();
+                  if (v === null) return;
+                  online.createRoom(v);
+                }}
+              >
+                もう一度試す
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={() => setTab('choose')}>
+                戻る
+              </button>
+            </>
+          ) : (
+            <p className="cpu-thinking-text">ルームコードを発行しています…</p>
+          )}
+        </div>
+      )}
+
       {tab === 'join' && (
         <>
           <label className="field">
@@ -216,11 +258,21 @@ export function RoomScreen() {
 
       {localError !== null && <p className="error">{localError}</p>}
       {online.error !== null && <p className="error">{online.error}</p>}
-      {online.status === 'error' && (
+      {online.status === 'error' && backendName() === 'websocket' && (
         <p className="warn">
           対戦サーバに接続できません。<code>npm run server</code> が動いているか確認してください。
         </p>
       )}
+      {online.status === 'error' && backendName() === 'supabase' && (
+        <p className="warn">
+          Supabase に接続できません。<code>.env</code> の <code>VITE_SUPABASE_URL</code> /{' '}
+          <code>VITE_SUPABASE_ANON_KEY</code> と、Edge Function{' '}
+          <code>game</code> のデプロイを確認してください。
+        </p>
+      )}
+      <p className="note backend-note">
+        接続先: {backendName() === 'supabase' ? 'Supabase' : 'ローカルサーバ (ws)'}
+      </p>
 
       <button type="button" className="btn btn-ghost" onClick={leaveAll}>
         タイトルへ戻る
