@@ -9,7 +9,14 @@
  * 選択は決定的にする（同じ結果には同じ文言）ため、乱数ではなくラウンド番号でローテーションする。
  */
 
-import { MAX_SMUGGLE, type GameState, type PlayerId, type RoundResult, type Winner } from '../core/types';
+import {
+  MAX_SMUGGLE,
+  SMUGGLE_OPTIONS,
+  type GameState,
+  type PlayerId,
+  type RoundResult,
+  type Winner,
+} from '../core/types';
 
 /** 大型と見なす閾値: 密輸上限の半分（5000万匹） */
 const BIG = MAX_SMUGGLE / 2;
@@ -100,9 +107,10 @@ export function tauntForRound(r: RoundResult): Taunt {
     case 'inspector-win':
       return pick(r.seized >= BIG ? SEIZE_BIG : SEIZE_SMALL, seed);
     case 'smuggler-win': {
+      // 4択仕様では「コールの1段階上ちょうど」を紙一重とみなす（例: 2500万コール vs 5000万密輸）
       const call = r.call ?? 0;
-      const overshoot = r.caseAmount - call;
-      const narrow = overshoot > 0 && overshoot <= 1_000_000;
+      const nextStep = SMUGGLE_OPTIONS.filter((v) => v > call).sort((a, b) => a - b)[0];
+      const narrow = nextStep !== undefined && r.caseAmount === nextStep;
       return pick(narrow ? SMUGGLE_WIN_NARROW : SMUGGLE_WIN, seed);
     }
   }

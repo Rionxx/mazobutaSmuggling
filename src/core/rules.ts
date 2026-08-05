@@ -6,7 +6,9 @@
 import {
   CALL_OPTIONS,
   MAX_SMUGGLE,
+  SMUGGLE_OPTIONS,
   err,
+  isSmuggleOption,
   ok,
   opponentOf,
   type CallAvailability,
@@ -15,6 +17,8 @@ import {
   type Outcome,
   type PlayerId,
   type Result,
+  type SmuggleAvailability,
+  type SmuggleOption,
 } from './types';
 
 /** ラウンド番号から密輸人を決める。偶数ラウンド = firstPlayer（AC-02-3） */
@@ -35,16 +39,45 @@ export function maxSmuggleFor(state: GameState): number {
   return Math.min(MAX_SMUGGLE, state.accounts[smugglerOf(state)].foreign);
 }
 
-/** 密輸額の検証（AC-03-1 〜 AC-03-7） */
-export function validateSmuggle(state: GameState, amount: number): Result<number> {
+/** 選択可能な最大の密輸額（4択のうち残高で選べる最大値）。常に 0 以上。 */
+export function maxSmuggleOptionFor(state: GameState): SmuggleOption {
+  const enabled = availableSmuggles(state).filter((s) => s.enabled);
+  return enabled.reduce<SmuggleOption>((max, s) => (s.value > max ? s.value : max), 0);
+}
+
+/**
+ * 密輸額の4択の可否（CLAUDE.md §1.3）。
+ * `密輸額 > 密輸人の相手国口座` の選択肢は無効。0匹は常に有効。
+ */
+export function availableSmuggles(state: GameState): readonly SmuggleAvailability[] {
+  const balance = state.accounts[smugglerOf(state)].foreign;
+  return SMUGGLE_OPTIONS.map((value) =>
+    value > balance
+      ? { value, enabled: false, reason: '相手国口座の残高が足りません。' }
+      : { value, enabled: true, reason: null },
+  );
+}
+
+export function isSmuggleEnabled(state: GameState, amount: number): boolean {
+  return availableSmuggles(state).some((s) => s.value === amount && s.enabled);
+}
+
+/** 密輸額の検証（AC-03-1 〜 AC-03-8） */
+export function validateSmuggle(state: GameState, amount: number): Result<SmuggleOption> {
   if (!Number.isInteger(amount)) {
-    return err('AMOUNT_NOT_INTEGER', '密輸額は1匹単位の整数で指定してください。');
+    return err('AMOUNT_NOT_INTEGER', '密輸額は整数で指定してください。');
   }
   if (amount < 0) {
     return err('AMOUNT_NEGATIVE', '密輸額に負の数は指定できません。');
   }
   if (amount > MAX_SMUGGLE) {
     return err('AMOUNT_OVER_LIMIT', '1ラウンドに密輸できるのは1億匹までです。');
+  }
+  if (!isSmuggleOption(amount)) {
+    return err(
+      'AMOUNT_NOT_ALLOWED',
+      '密輸額は 0匹 / 2,500万匹 / 5,000万匹 / 1億匹 から選んでください。',
+    );
   }
   const balance = state.accounts[smugglerOf(state)].foreign;
   if (amount > balance) {
