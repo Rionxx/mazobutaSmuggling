@@ -12,7 +12,14 @@ import {
   type RoomView,
   type ServerMessage,
 } from '../net/protocol';
-import type { CallOption, GameState, PlayerId, RoundsPerPlayer, SmuggleOption } from '../core/types';
+import type {
+  CallOption,
+  GameState,
+  PlayerId,
+  RoundsPerPlayer,
+  SmuggleOption,
+  TotalPerPlayer,
+} from '../core/types';
 
 const TOKEN_KEY = 'mazobuta.roomSession.v1';
 
@@ -63,7 +70,7 @@ export interface OnlineStore {
   leave(): void;
   clearError(): void;
 
-  startGame(rounds: RoundsPerPlayer): void;
+  startGame(rounds: RoundsPerPlayer, total: TotalPerPlayer): void;
   submitSmuggle(amount: SmuggleOption): void;
   pass(): void;
   doubt(call: CallOption): void;
@@ -158,7 +165,8 @@ export const useOnlineStore = create<OnlineStore>((set, get) => {
     },
     clearError: () => set({ error: null }),
 
-    startGame: (roundsPerPlayer) => ensure().send({ type: 'start-game', roundsPerPlayer }),
+    startGame: (roundsPerPlayer, totalPerPlayer) =>
+      ensure().send({ type: 'start-game', roundsPerPlayer, totalPerPlayer }),
     submitSmuggle: (amount) => ensure().send({ type: 'submit-smuggle', amount }),
     pass: () => ensure().send({ type: 'pass' }),
     doubt: (call) => ensure().send({ type: 'doubt', call }),

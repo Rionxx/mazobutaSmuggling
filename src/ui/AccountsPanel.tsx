@@ -20,13 +20,13 @@ export function AccountsPanel({ state, smugglerId, highlightHome = false }: Prop
             <span className="role-tag">{id === smugglerId ? '密輸人' : '査察官'}</span>
           </div>
           <dl>
-            <div className={highlightHome ? 'row is-key' : 'row'}>
+            <div className="row">
               <dt>自国口座</dt>
               <dd>{formatHiki(state.accounts[id].home)}</dd>
             </div>
-            <div className="row">
-              <dt>相手国口座</dt>
-              <dd>{formatHiki(state.accounts[id].foreign)}</dd>
+            <div className={highlightHome ? 'row is-key' : 'row is-key'}>
+              <dt>第三国口座</dt>
+              <dd>{formatHiki(state.accounts[id].third)}</dd>
             </div>
           </dl>
         </div>

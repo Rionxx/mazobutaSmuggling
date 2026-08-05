@@ -9,10 +9,10 @@ import { describe, expect, it } from 'vitest';
 import { doubt, isFinished, nextRound, pass, revealToInspector, submitSmuggle } from '../core/game';
 import { availableCalls, availableSmuggles, canDoubt, maxSmuggleOptionFor } from '../core/rules';
 import { allNonNegative, grandTotal, newGame, withAccounts } from '../core/testHelpers';
-import { TOTAL_PER_PLAYER, type GameState } from '../core/types';
+import type { GameState } from '../core/types';
 import { decideInspection, decideSmuggle, makeRng } from './strategy';
 
-const GRAND_TOTAL = TOTAL_PER_PLAYER * 2;
+const GRAND_TOTAL = 1_000_000_000 * 2;
 
 /** CPU 同士で1ゲームを最後まで進める。違法手があれば unwrap で落ちる。 */
 function playFullGame(rounds: 10 | 15 | 20, seed: number): GameState {
@@ -57,10 +57,10 @@ describe('FR-18 CPU は合法手しか返さない', () => {
     const rng = makeRng(42);
     const states: GameState[] = [
       newGame(),
-      withAccounts(newGame(), { P1: { foreign: 0 } }),
-      withAccounts(newGame(), { P1: { foreign: 1 } }),
-      withAccounts(newGame(), { P1: { foreign: 7_000_000 } }),
-      withAccounts(newGame(), { P1: { foreign: 100_000_000 } }),
+      withAccounts(newGame(), { P1: { home: 0 } }),
+      withAccounts(newGame(), { P1: { home: 1 } }),
+      withAccounts(newGame(), { P1: { home: 7_000_000 } }),
+      withAccounts(newGame(), { P1: { home: 100_000_000 } }),
       withAccounts(newGame(), { P2: { home: 0 } }),
       withAccounts(newGame(), { P2: { home: 12_000_000 } }),
       withAccounts(newGame(), { P1: { home: 5_000_000 }, P2: { home: 300_000_000 } }),
@@ -172,7 +172,7 @@ describe('CPU 同士で完走できる', () => {
   });
 
   it('原資が尽きていれば 0匹しか出せない', () => {
-    const base = withAccounts(newGame(), { P1: { foreign: 0 } });
+    const base = withAccounts(newGame(), { P1: { home: 0 } });
     const rng = makeRng(5);
     for (let i = 0; i < 50; i += 1) {
       expect(decideSmuggle(base, rng)).toBe(0);

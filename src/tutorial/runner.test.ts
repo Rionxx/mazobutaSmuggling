@@ -53,34 +53,34 @@ describe('FR-14 チュートリアル', () => {
     g = unwrap(revealToInspector(g));
     g = unwrap(pass(g));
     g = unwrap(nextRound(g));
-    g = unwrap(submitSmuggle(g, 100_000_000));
+    g = unwrap(submitSmuggle(g, 50_000_000));
     g = unwrap(revealToInspector(g));
-    g = unwrap(doubt(g, 50_000_000));
+    g = unwrap(doubt(g, 100_000_000));
 
     expect(tutorial.game).toEqual(g);
   });
 
-  it('パスのラウンドで 2,500万匹 が自国口座へ移っている', () => {
+  it('パスのラウンドで 2,500万匹 が第三国口座へ移っている', () => {
     let t = createTutorial();
     // intro → smuggle → handoff → pass までの4ステップを実行
     for (let i = 0; i < 4; i += 1) t = advance(t);
     expect(t.game.lastResult?.outcome).toBe('pass');
-    expect(t.game.accounts.P1).toEqual({ home: 125_000_000, foreign: 275_000_000 });
-    expect(t.game.accounts.P2).toEqual({ home: 100_000_000, foreign: 300_000_000 });
+    expect(t.game.accounts.P1).toEqual({ home: 975_000_000, third: 25_000_000 });
+    expect(t.game.accounts.P2).toEqual({ home: 1_000_000_000, third: 0 });
   });
 
   it('ダウトのラウンドで密輸人が勝ち、ペナルティ 2,500万匹 が動く', () => {
     const t = runAll();
     const r = t.game.lastResult;
     expect(r?.outcome).toBe('smuggler-win');
-    expect(r?.caseAmount).toBe(100_000_000);
-    expect(r?.call).toBe(50_000_000);
+    expect(r?.caseAmount).toBe(50_000_000);
+    expect(r?.call).toBe(100_000_000);
     expect(r?.penaltyRequested).toBe(25_000_000);
     expect(r?.penaltyPaid).toBe(25_000_000);
     // 2ラウンド目の密輸人は P2
     expect(r?.smugglerId).toBe('P2');
-    expect(t.game.accounts.P2.home).toBe(100_000_000 + 100_000_000 + 25_000_000);
-    expect(t.game.accounts.P1.home).toBe(125_000_000 - 25_000_000);
+    expect(t.game.accounts.P2.third).toBe(50_000_000 + 25_000_000);
+    expect(t.game.accounts.P1.home).toBe(975_000_000 - 25_000_000);
   });
 
   it('currentStep は範囲外で undefined を返す', () => {

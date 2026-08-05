@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ROUNDS_CHOICES } from '../core/types';
+import { ROUNDS_CHOICES, TOTAL_CHOICES, type TotalPerPlayer } from '../core/types';
+import { formatHiki } from '../theme/format';
 import { useGameStore } from '../store/gameStore';
 import { useOnlineStore } from '../store/onlineStore';
 import { MAX_NAME_LENGTH, messageFor, validateName } from '../players/names';
@@ -19,6 +20,7 @@ export function RoomScreen() {
   const [name, setName] = useState(names.P1);
   const [code, setCode] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
+  const [total, setTotal] = useState<TotalPerPlayer>(TOTAL_CHOICES[0] ?? 1_000_000_000);
 
   // 対戦中はゲーム画面へ
   if (online.room !== null && online.room.started) {
@@ -80,10 +82,25 @@ export function RoomScreen() {
 
         {isHost ? (
           <>
+            <h3 className="room-subtitle">1人あたりの総額</h3>
+            <div className="turn-choices">
+              {TOTAL_CHOICES.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className={`btn btn-turn${n === total ? ' is-selected' : ''}`}
+                  onClick={() => setTotal(n)}
+                >
+                  <span className="turn-num">{n / 100_000_000}</span>
+                  <span className="turn-label">億匹</span>
+                </button>
+              ))}
+            </div>
+
             <h3 className="room-subtitle">ターン数を選ぶ</h3>
             <p className="note">
-              選んだ回数だけ、それぞれが密輸人を務めます。
-              {!ready && ' もう1人が参加すると選べます。'}
+              1人あたり {formatHiki(total)} で、選んだ回数だけそれぞれが密輸人を務めます。
+              {!ready && ' もう1人が参加すると開始できます。'}
             </p>
             <div className="turn-choices">
               {ROUNDS_CHOICES.map((n) => (
@@ -92,7 +109,7 @@ export function RoomScreen() {
                   type="button"
                   className="btn btn-turn"
                   disabled={!ready}
-                  onClick={() => online.startGame(n)}
+                  onClick={() => online.startGame(n, total)}
                 >
                   <span className="turn-num">{n}</span>
                   <span className="turn-label">回ずつ密輸</span>
@@ -103,7 +120,7 @@ export function RoomScreen() {
           </>
         ) : (
           <p className="note">
-            ルーム作成者がターン数を選ぶのを待っています…
+            ルーム作成者が総額とターン数を選ぶのを待っています…
           </p>
         )}
 
