@@ -1,0 +1,7 @@
+/**
+ * アプリ全体で共有する軽量な型。
+ * core / store / ui / theme のどれにも属さないため、依存の逆流を避けてここに置く。
+ */
+
+export type GameMode = 'pvp' | 'cpu';
+export type Screen = 'title' | 'setup' | 'game' | 'tutorial';
