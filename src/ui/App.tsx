@@ -1,8 +1,16 @@
+import { useGameStore } from '../store/gameStore';
+import { GameScreen } from './GameScreen';
+import { SetupScreen } from './SetupScreen';
+import { TitleScreen } from './TitleScreen';
+
 export function App() {
+  const screen = useGameStore((s) => s.screen);
+
   return (
-    <main>
-      <h1>マゾ豚密輸ゲーム</h1>
-      <p>セットアップ完了（STEP 0）。ゲームロジックは未実装です。</p>
+    <main className="app">
+      {screen === 'title' && <TitleScreen />}
+      {screen === 'setup' && <SetupScreen />}
+      {screen === 'game' && <GameScreen />}
     </main>
   );
 }

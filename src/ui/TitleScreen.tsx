@@ -1,0 +1,32 @@
+import { useGameStore } from '../store/gameStore';
+
+export function TitleScreen() {
+  const goSetup = useGameStore((s) => s.goSetup);
+  const goTutorial = useGameStore((s) => s.goTutorial);
+
+  return (
+    <div className="screen title-screen">
+      <header className="title-header">
+        <p className="title-sub">豚は国境を越える</p>
+        <h1 className="title-main">マゾ豚密輸ゲーム</h1>
+        <p className="title-lead">
+          ケースに詰めた豚を通すか、通さないか。
+          <br />
+          読み違えた方が、より多くの豚を失う。
+        </p>
+      </header>
+
+      <div className="menu">
+        <button type="button" className="btn btn-primary" onClick={() => goSetup('pvp')}>
+          2人で対戦（パス＆プレイ）
+        </button>
+        <button type="button" className="btn" onClick={() => goSetup('cpu')}>
+          CPUと対戦
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={goTutorial}>
+          遊び方（チュートリアル）
+        </button>
+      </div>
+    </div>
+  );
+}
