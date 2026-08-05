@@ -743,3 +743,106 @@ body {
 .btn-smuggle:disabled .smuggle-hint {
   color: var(--danger);
 }
+
+/* --- 問い詰め（CLAUDE.md §1.9） --- */
+
+.btn-interrogate {
+  border-color: var(--gold);
+  margin-bottom: 14px;
+}
+
+.btn-interrogate:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: #2e2419;
+}
+
+.question-options,
+.answer-options {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.btn-question,
+.btn-answer {
+  margin: 0;
+  text-align: left;
+  padding: 12px 16px;
+}
+
+.question-label {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--gold);
+  letter-spacing: 0.08em;
+}
+
+.question-text,
+.answer-text {
+  display: block;
+  font-size: 0.92rem;
+  margin-top: 2px;
+}
+
+.answer-tone {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+
+.tone-bold .answer-tone {
+  color: var(--danger);
+}
+
+.tone-evasive .answer-tone {
+  color: var(--muted);
+}
+
+.tone-meek .answer-tone {
+  color: var(--good);
+}
+
+.question-bubble {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  background: #100c0b;
+  border-left: 3px solid var(--gold);
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+.interrogation-log {
+  background: #100c0b;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.log-q,
+.log-a {
+  margin: 0 0 6px;
+  font-size: 0.88rem;
+}
+
+.log-q {
+  color: var(--muted);
+}
+
+.log-a {
+  font-weight: 600;
+}
+
+.log-a.tone-bold {
+  color: var(--danger);
+}
+
+.log-a.tone-meek {
+  color: var(--good);
+}
+
+.log-note {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+}

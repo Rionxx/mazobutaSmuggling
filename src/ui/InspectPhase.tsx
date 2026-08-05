@@ -2,6 +2,7 @@ import { canDoubt, inspectorOf, smugglerOf } from '../core/rules';
 import type { GameState } from '../core/types';
 import { useGameStore } from '../store/gameStore';
 import { formatHiki } from '../theme/format';
+import { InterrogationLog } from './InterrogationPhase';
 
 interface Props {
   state: GameState;
@@ -12,6 +13,8 @@ export function InspectPhase({ state }: Props) {
   const pass = useGameStore((s) => s.pass);
   const chooseDoubt = useGameStore((s) => s.chooseDoubt);
   const nameOf = useGameStore((s) => s.nameOf);
+  const beginInterrogation = useGameStore((s) => s.beginInterrogation);
+  const interrogation = useGameStore((s) => s.interrogation);
 
   const inspectorId = inspectorOf(state);
   const smugglerId = smugglerOf(state);
@@ -25,6 +28,15 @@ export function InspectPhase({ state }: Props) {
         <br />
         通しますか、それとも開けますか。
       </p>
+
+      {interrogation.used && <InterrogationLog />}
+
+      {!interrogation.used && (
+        <button type="button" className="btn btn-interrogate" onClick={beginInterrogation}>
+          問い詰める
+          <span className="btn-sub">1ラウンドに1回。答えは嘘かもしれない</span>
+        </button>
+      )}
 
       <div className="choice-row">
         <button type="button" className="btn btn-primary" onClick={pass}>
