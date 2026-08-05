@@ -4,4 +4,4 @@
  */
 
 export type GameMode = 'pvp' | 'cpu';
-export type Screen = 'title' | 'setup' | 'game' | 'tutorial';
+export type Screen = 'title' | 'names' | 'setup' | 'game' | 'tutorial' | 'room';

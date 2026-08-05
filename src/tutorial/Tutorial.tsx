@@ -15,7 +15,7 @@ function renderBody(text: string) {
 
 export function Tutorial() {
   const goTitle = useGameStore((s) => s.goTitle);
-  const goSetup = useGameStore((s) => s.goSetup);
+  const goNames = useGameStore((s) => s.goNames);
   const [t, setT] = useState(createTutorial);
 
   const step = currentStep(t);
@@ -31,10 +31,10 @@ export function Tutorial() {
           あとは相手の顔を見て決めてください。
         </p>
         <div className="menu">
-          <button type="button" className="btn btn-primary" onClick={() => goSetup('pvp')}>
+          <button type="button" className="btn btn-primary" onClick={() => goNames('pvp')}>
             2人で対戦する
           </button>
-          <button type="button" className="btn" onClick={() => goSetup('cpu')}>
+          <button type="button" className="btn" onClick={() => goNames('cpu')}>
             CPUと対戦する
           </button>
           <button type="button" className="btn btn-ghost" onClick={goTitle}>
@@ -59,7 +59,7 @@ export function Tutorial() {
       </div>
 
       {step.showAccounts && (
-        <AccountsPanel state={t.game} mode="pvp" smugglerId={smugglerOf(t.game)} />
+        <AccountsPanel state={t.game} smugglerId={smugglerOf(t.game)} />
       )}
 
       <div className="phase tutorial-step">

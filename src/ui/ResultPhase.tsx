@@ -1,25 +1,23 @@
 import type { GameState } from '../core/types';
 import { useGameStore } from '../store/gameStore';
-import type { GameMode } from '../appTypes';
 import { formatHiki } from '../theme/format';
-import { nameOf } from '../theme/players';
 import { tauntForRound, tauntForShortPenalty } from '../theme/taunt';
 
 interface Props {
   state: GameState;
-  mode: GameMode;
 }
 
-export function ResultPhase({ state, mode }: Props) {
+export function ResultPhase({ state }: Props) {
   const next = useGameStore((s) => s.next);
+  const nameOf = useGameStore((s) => s.nameOf);
   const r = state.lastResult;
   if (r === null) return null;
 
   const isLast = state.roundIndex + 1 >= state.totalRounds;
   const taunt = tauntForRound(r);
   const shortPenalty = tauntForShortPenalty(r.penaltyPaid, r.penaltyRequested);
-  const smuggler = nameOf(r.smugglerId, mode);
-  const inspector = nameOf(r.inspectorId, mode);
+  const smuggler = nameOf(r.smugglerId);
+  const inspector = nameOf(r.inspectorId);
 
   return (
     <div className="phase result">

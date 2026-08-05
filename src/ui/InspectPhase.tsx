@@ -1,19 +1,17 @@
 import { canDoubt, inspectorOf, smugglerOf } from '../core/rules';
 import type { GameState } from '../core/types';
 import { useGameStore } from '../store/gameStore';
-import type { GameMode } from '../appTypes';
 import { formatHiki } from '../theme/format';
-import { nameOf } from '../theme/players';
 
 interface Props {
   state: GameState;
-  mode: GameMode;
 }
 
 /** 査察官がパス / ダウトを選ぶ。密輸額はまだ表示しない。 */
-export function InspectPhase({ state, mode }: Props) {
+export function InspectPhase({ state }: Props) {
   const pass = useGameStore((s) => s.pass);
   const chooseDoubt = useGameStore((s) => s.chooseDoubt);
+  const nameOf = useGameStore((s) => s.nameOf);
 
   const inspectorId = inspectorOf(state);
   const smugglerId = smugglerOf(state);
@@ -21,9 +19,9 @@ export function InspectPhase({ state, mode }: Props) {
 
   return (
     <div className="phase">
-      <h2 className="screen-title">{nameOf(inspectorId, mode)} の査察</h2>
+      <h2 className="screen-title">{nameOf(inspectorId)} の査察</h2>
       <p className="note">
-        {nameOf(smugglerId, mode)} がケースに何匹詰めたかは分かりません。
+        {nameOf(smugglerId)} がケースに何匹詰めたかは分かりません。
         <br />
         通しますか、それとも開けますか。
       </p>
