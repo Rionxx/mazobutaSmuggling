@@ -186,13 +186,21 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
     handBackToInspector: () =>
       set({ interrogation: { ...get().interrogation, stage: 'answered' } }),
+    /**
+     * 会話を打ち切る。**必ず idle へ戻す。**
+     * かつては used のとき 'answered' に戻していたため、
+     * 一度回答したあと打ち切れなくなっていた（同じ画面に戻り続けた）。
+     * 会話の内容は log に残るので、idle にしても表示は失われない。
+     */
     cancelInterrogation: () =>
       online()
         ? net().cancelInterrogation()
         : set({
             interrogation: {
               ...get().interrogation,
-              stage: get().interrogation.used ? 'answered' : 'idle',
+              stage: 'idle',
+              questionId: null,
+              answerId: null,
             },
           }),
 

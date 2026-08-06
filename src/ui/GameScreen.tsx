@@ -28,7 +28,16 @@ export function GameScreen() {
 
   const smugglerId = smugglerOf(state);
   // 秘匿フェーズでは口座パネルも出さない（相手の残高から密輸額を推測されないため）
-  const interrogating = state.phase === 'inspect' && interrogation.stage !== 'idle';
+  /**
+   * 尋問が画面を占有するのは「密輸人が答える側」の段階だけ。
+   * 査察官の手番中（idle / asking / answered）は常に InspectPhase を出し、
+   * **いつでもパス / ダウトを選べる**ようにする。
+   */
+  const smugglerAnswering =
+    state.phase === 'inspect' &&
+    (interrogation.stage === 'to-smuggler' ||
+      interrogation.stage === 'answering' ||
+      interrogation.stage === 'to-inspector');
   // 秘匿フェーズと、端末を渡す尋問ステップでは口座パネルも出さない
   const hideAccounts =
     state.phase === 'handoff' ||
@@ -60,7 +69,7 @@ export function GameScreen() {
         </div>
       )}
 
-      {cpuThinking && !interrogating ? (
+      {cpuThinking && !smugglerAnswering ? (
         <div className="phase cpu-thinking">
           <p className="cpu-thinking-text">豚長官が考えている…</p>
         </div>
@@ -69,7 +78,7 @@ export function GameScreen() {
           {state.phase === 'smuggle' && <SmugglePhase state={state} />}
           {state.phase === 'handoff' && <HandoffPhase state={state} />}
           {state.phase === 'inspect' &&
-            (interrogating ? (
+            (smugglerAnswering ? (
               <InterrogationPhase state={state} />
             ) : (
               <InspectPhase state={state} />
