@@ -11,7 +11,6 @@ import {
   doubt,
   nextRound,
   pass,
-  revealToInspector,
   submitSmuggle,
 } from '../core/game';
 import type {
@@ -95,7 +94,6 @@ export interface GameStore {
 
   start(rounds: RoundsPerPlayer, total?: TotalPerPlayer, firstPlayer?: PlayerId): void;
   submitSmuggle(amount: number): void;
-  reveal(): void;
   chooseDoubt(): void;
   cancelDoubt(): void;
   pass(): void;
@@ -209,7 +207,6 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     submitSmuggle: (amount) =>
       online() ? net().submitSmuggle(amount as never) : apply((s) => submitSmuggle(s, amount)),
-    reveal: () => (online() ? undefined : apply(revealToInspector)),
     chooseDoubt: () => apply(chooseDoubt),
     cancelDoubt: () => apply(cancelDoubt),
     pass: () => (online() ? net().pass() : apply(pass)),

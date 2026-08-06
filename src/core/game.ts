@@ -68,7 +68,12 @@ export function createGame(
   });
 }
 
-/** 密輸額の提出。smuggle → handoff（画面秘匿へ） */
+/**
+ * 密輸額の提出。smuggle → inspect。
+ *
+ * 受け渡し画面は廃止したので、そのまま査察フェーズへ進む（CLAUDE.md §1.3）。
+ * 密輸額は state に入るが、**開封まで UI にもクライアントにも出さない**。
+ */
 export function submitSmuggle(state: GameState, amount: number): Result<GameState> {
   const phase = requirePhase(state, ['smuggle'], '密輸額の提出');
   if (!phase.ok) return phase;
@@ -76,15 +81,7 @@ export function submitSmuggle(state: GameState, amount: number): Result<GameStat
   const validated = validateSmuggle(state, amount);
   if (!validated.ok) return validated;
 
-  return ok({ ...state, phase: 'handoff', caseAmount: validated.value });
-}
-
-/** 端末を査察官へ渡した。handoff → inspect（密輸額はまだ見せない / AC-04-2） */
-export function revealToInspector(state: GameState): Result<GameState> {
-  const phase = requirePhase(state, ['handoff'], '査察官への受け渡し');
-  if (!phase.ok) return phase;
-
-  return ok({ ...state, phase: 'inspect' });
+  return ok({ ...state, phase: 'inspect', caseAmount: validated.value });
 }
 
 /** ダウトを選択した。inspect → call（FR-19: 有効なコールが無ければ拒否） */

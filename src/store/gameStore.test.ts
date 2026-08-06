@@ -7,7 +7,7 @@
  */
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { doubt, pass, revealToInspector, submitSmuggle } from '../core/game';
+import { doubt, pass, submitSmuggle } from '../core/game';
 import { availableCalls, penaltyFor } from '../core/rules';
 import { unwrap, withAccounts } from '../core/testHelpers';
 import type { GameState } from '../core/types';
@@ -25,7 +25,6 @@ const current = (): GameState => {
 function driveToInspect(amount: number): void {
   store().start(10);
   store().submitSmuggle(amount);
-  store().reveal();
 }
 
 describe('store は core の薄いラッパである', () => {
@@ -56,8 +55,7 @@ describe('store は core の薄いラッパである', () => {
     store().submitSmuggle(25_000_000);
     expect(current()).toEqual(unwrap(submitSmuggle(g, 25_000_000)));
     const h = current();
-    store().reveal();
-    expect(current()).toEqual(unwrap(revealToInspector(h)));
+    expect(current()).toEqual(h);
   });
 
   it('ペナルティ額が core の penaltyFor と一致する', () => {
@@ -78,7 +76,6 @@ describe('FR-06 / FR-19 無効なコールは store を経由しても通らな�
     // 査察官 P2 の自国口座を 3000万に（上限 6000万 → 1億コールは無効）
     useGameStore.setState({ state: withAccounts(current(), { P2: { home: 30_000_000 } }) });
     store().submitSmuggle(25_000_000);
-    store().reveal();
 
     const before = current();
     store().doubt(100_000_000);
@@ -92,7 +89,6 @@ describe('FR-06 / FR-19 無効なコールは store を経由しても通らな�
     store().start(10);
     useGameStore.setState({ state: withAccounts(current(), { P2: { home: 30_000_000 } }) });
     store().submitSmuggle(25_000_000);
-    store().reveal();
 
     store().doubt(50_000_000);
     expect(store().error).toBeNull();
@@ -103,7 +99,6 @@ describe('FR-06 / FR-19 無効なコールは store を経由しても通らな�
     store().start(10);
     useGameStore.setState({ state: withAccounts(current(), { P2: { home: 12_000_000 } }) });
     store().submitSmuggle(25_000_000);
-    store().reveal();
 
     expect(availableCalls(current()).every((c) => !c.enabled)).toBe(true);
 

@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { doubt, nextRound, pass, revealToInspector, submitSmuggle } from '../core/game';
+import { doubt, nextRound, pass, submitSmuggle } from '../core/game';
 import { unwrap } from '../core/testHelpers';
 import { advance, createTutorial, currentStep, totalSteps } from './runner';
 import { TUTORIAL_STEPS } from './script';
@@ -23,16 +23,15 @@ function runAll() {
 }
 
 describe('FR-14 チュートリアル', () => {
-  it('AC-14-2: 口座 → 密輸 → 秘匿 → パス → 判定 → ダウト → ペナルティ → 勝利条件 の順で進む', () => {
+  it('AC-14-2: 口座 → 密輸 → パス → 判定 → ダウト → ペナルティ → 勝利条件 の順で進む', () => {
     const ids = TUTORIAL_STEPS.map((s) => s.id);
+    // 端末の受け渡しステップは廃止した（CLAUDE.md §1.3）
     expect(ids).toEqual([
       'intro',
       'smuggle',
-      'handoff',
       'pass',
       'pass-result',
       'round2-smuggle',
-      'round2-handoff',
       'doubt',
       'doubt-result',
       'win',
@@ -50,11 +49,11 @@ describe('FR-14 チュートリアル', () => {
 
     const start = createTutorial().game;
     let g = unwrap(submitSmuggle(start, 25_000_000));
-    g = unwrap(revealToInspector(g));
+    g = g;
     g = unwrap(pass(g));
     g = unwrap(nextRound(g));
     g = unwrap(submitSmuggle(g, 50_000_000));
-    g = unwrap(revealToInspector(g));
+    g = g;
     g = unwrap(doubt(g, 100_000_000));
 
     expect(tutorial.game).toEqual(g);
@@ -62,8 +61,8 @@ describe('FR-14 チュートリアル', () => {
 
   it('パスのラウンドで 2,500万匹 が第三国口座へ移っている', () => {
     let t = createTutorial();
-    // intro → smuggle → handoff → pass までの4ステップを実行
-    for (let i = 0; i < 4; i += 1) t = advance(t);
+    // intro → smuggle → pass までの3ステップを実行
+    for (let i = 0; i < 3; i += 1) t = advance(t);
     expect(t.game.lastResult?.outcome).toBe('pass');
     expect(t.game.accounts.P1).toEqual({ home: 975_000_000, third: 25_000_000 });
     expect(t.game.accounts.P2).toEqual({ home: 1_000_000_000, third: 0 });

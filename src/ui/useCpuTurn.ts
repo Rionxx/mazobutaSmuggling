@@ -24,8 +24,6 @@ import { isCpu } from '../players/names';
 const THINK_MS = 800;
 /** 会話の間は少しゆっくりにして、読む時間を作る */
 const TALK_MS = 1400;
-/** 画面の切り替えだけのステップは短く */
-const STEP_MS = 300;
 
 export function useCpuTurn(): boolean {
   const mode = useGameStore((s) => s.mode);
@@ -33,7 +31,6 @@ export function useCpuTurn(): boolean {
   const interrogation = useGameStore((s) => s.interrogation);
 
   const submitSmuggle = useGameStore((s) => s.submitSmuggle);
-  const reveal = useGameStore((s) => s.reveal);
   const pass = useGameStore((s) => s.pass);
   const doubt = useGameStore((s) => s.doubt);
   const beginInterrogation = useGameStore((s) => s.beginInterrogation);
@@ -52,7 +49,6 @@ export function useCpuTurn(): boolean {
     state !== null &&
     mode === 'cpu' &&
     ((state.phase === 'smuggle' && cpuIsSmuggler) ||
-      (state.phase === 'handoff' && cpuIsInspector) ||
       (state.phase === 'inspect' &&
         ((cpuIsInspector && interrogation.stage !== 'answering') ||
           (cpuIsSmuggler && interrogation.stage === 'answering'))));
@@ -80,11 +76,7 @@ export function useCpuTurn(): boolean {
     }
 
     // --- CPU が査察官 ---
-    else if (state.phase === 'handoff' && cpuIsInspector) {
-      // CPU が査察官なので端末の受け渡し演出は不要
-      action = reveal;
-      delay = STEP_MS;
-    } else if (state.phase === 'inspect' && cpuIsInspector) {
+    else if (state.phase === 'inspect' && cpuIsInspector) {
       const stage = interrogation.stage;
 
       if (stage === 'asking') {
@@ -128,7 +120,6 @@ export function useCpuTurn(): boolean {
     cpuIsSmuggler,
     cpuIsInspector,
     submitSmuggle,
-    reveal,
     pass,
     doubt,
     beginInterrogation,

@@ -3,7 +3,7 @@
  * ロジックの複製をしないことが要件（AC-14-3）。
  */
 
-import { createGame, doubt, nextRound, pass, revealToInspector, submitSmuggle } from '../core/game';
+import { createGame, doubt, nextRound, pass, submitSmuggle } from '../core/game';
 import type { GameState, Result } from '../core/types';
 import type { TutorialAction } from './script';
 import { TUTORIAL_STEPS } from './script';
@@ -29,8 +29,6 @@ function applyAction(game: GameState, action: TutorialAction): Result<GameState>
       return null;
     case 'smuggle':
       return submitSmuggle(game, action.amount);
-    case 'reveal':
-      return revealToInspector(game);
     case 'pass':
       return pass(game);
     case 'doubt':

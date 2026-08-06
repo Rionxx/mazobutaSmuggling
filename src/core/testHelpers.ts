@@ -2,7 +2,7 @@
  * テスト専用ヘルパ。プロダクションコードからは import しない。
  */
 
-import { createGame, doubt, pass, revealToInspector, submitSmuggle } from './game';
+import { createGame, doubt, pass, submitSmuggle } from './game';
 import type { Accounts, CallOption, GameState, PlayerId, Result, TotalPerPlayer } from './types';
 
 /** Result を剥がす。失敗したらテストを落とす。 */
@@ -42,9 +42,9 @@ export function withAccounts(
   return { ...state, accounts: { P1: merge('P1'), P2: merge('P2') } };
 }
 
-/** smuggle → handoff → inspect まで進める。 */
+/** 密輸額を提出して査察フェーズへ進める。 */
 export function toInspect(state: GameState, amount: number): GameState {
-  return unwrap(revealToInspector(unwrap(submitSmuggle(state, amount))));
+  return unwrap(submitSmuggle(state, amount));
 }
 
 /** 1ラウンドをパスで決着させる。 */
