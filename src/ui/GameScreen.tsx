@@ -51,7 +51,7 @@ export function GameScreen() {
         </button>
       </div>
 
-      {!hideAccounts && <AccountsPanel state={state} smugglerId={smugglerId} />}
+      {!hideAccounts && <AccountsPanel state={state} mode={mode} smugglerId={smugglerId} />}
 
       {error !== null && (
         <div className="error-banner" role="alert">

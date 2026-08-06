@@ -1,6 +1,7 @@
 import { inspectorOf, smugglerOf } from '../core/rules';
 import type { GameState } from '../core/types';
 import { useGameStore } from '../store/gameStore';
+import { Briefcase } from './art';
 
 interface Props {
   state: GameState;
@@ -18,9 +19,7 @@ export function HandoffPhase({ state }: Props) {
 
   return (
     <div className="phase handoff">
-      <div className="handoff-seal" aria-hidden="true">
-        🐷
-      </div>
+      <Briefcase state="sealed" size={140} className="handoff-case" />
       <h2 className="screen-title">ケースは封をされた</h2>
       <p className="handoff-lead">
         {nameOf(smugglerId)} は端末を伏せて、

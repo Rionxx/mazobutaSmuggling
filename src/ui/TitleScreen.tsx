@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { clearRecords, loadRecords } from '../history/storage';
 import { Standings } from './Standings';
+import { TitleArt } from './art';
 import { hasSeenTutorial } from '../tutorial/seen';
 
 export function TitleScreen() {
@@ -13,6 +14,8 @@ export function TitleScreen() {
 
   return (
     <div className="screen title-screen">
+      <TitleArt className="title-art" />
+
       <header className="title-header">
         <p className="title-sub">豚は国境を越える</p>
         <h1 className="title-main">マゾ豚密輸ゲーム</h1>

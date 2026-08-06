@@ -2,6 +2,7 @@ import type { GameState } from '../core/types';
 import { useGameStore } from '../store/gameStore';
 import { formatHiki } from '../theme/format';
 import { tauntForRound, tauntForShortPenalty } from '../theme/taunt';
+import { Briefcase, PigFace, expressionForResult, pigKindFor } from './art';
 
 interface Props {
   state: GameState;
@@ -10,6 +11,7 @@ interface Props {
 export function ResultPhase({ state }: Props) {
   const next = useGameStore((s) => s.next);
   const nameOf = useGameStore((s) => s.nameOf);
+  const mode = useGameStore((s) => s.mode);
   const r = state.lastResult;
   if (r === null) return null;
 
@@ -29,8 +31,34 @@ export function ResultPhase({ state }: Props) {
       </div>
 
       <div className="case-open">
+        <Briefcase
+          state="open"
+          cargo={r.caseAmount === 0 ? 0 : r.caseAmount >= 100_000_000 ? 3 : r.caseAmount >= 50_000_000 ? 2 : 1}
+          size={150}
+        />
         <span className="case-label">ケースの中身</span>
         <span className="case-amount">{formatHiki(r.caseAmount)}</span>
+      </div>
+
+      <div className="reaction-row">
+        <figure className="reaction">
+          <PigFace
+            kind={pigKindFor(r.smugglerId, mode)}
+            expression={expressionForResult(r, r.smugglerId)}
+            size={62}
+            decorative
+          />
+          <figcaption>{smuggler}</figcaption>
+        </figure>
+        <figure className="reaction">
+          <PigFace
+            kind={pigKindFor(r.inspectorId, mode)}
+            expression={expressionForResult(r, r.inspectorId)}
+            size={62}
+            decorative
+          />
+          <figcaption>{inspector}</figcaption>
+        </figure>
       </div>
 
       {r.outcome === 'pass' && (

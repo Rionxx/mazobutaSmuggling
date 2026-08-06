@@ -6,6 +6,7 @@ import type { GameMode } from '../appTypes';
 import { formatHiki } from '../theme/format';
 import { tauntForFinal } from '../theme/taunt';
 import { saveRecord } from '../history/storage';
+import { PigFace, expressionForFinal, pigKindFor } from './art';
 
 interface Props {
   state: GameState;
@@ -54,6 +55,12 @@ export function FinishedScreen({ state, mode }: Props) {
               winner.kind === 'win' && winner.playerId === id ? ' is-winner' : ''
             }`}
           >
+            <PigFace
+              kind={pigKindFor(id, mode)}
+              expression={expressionForFinal(winner, id)}
+              size={64}
+              decorative
+            />
             <div className="final-name">{nameOf(id)}</div>
             <div className="final-home">{formatHiki(state.accounts[id].third)}</div>
             <div className="final-foreign">
