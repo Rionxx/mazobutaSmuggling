@@ -4,7 +4,6 @@ import { useGameStore } from '../store/gameStore';
 import { AccountsPanel } from './AccountsPanel';
 import { CallPhase } from './CallPhase';
 import { FinishedScreen } from './FinishedScreen';
-import { HandoffPhase } from './HandoffPhase';
 import { InspectPhase } from './InspectPhase';
 import { InterrogationPhase } from './InterrogationPhase';
 import { ResultPhase } from './ResultPhase';
@@ -35,7 +34,6 @@ export function GameScreen() {
    */
   const smugglerAnswering = state.phase === 'inspect' && interrogation.stage === 'answering';
   // 秘匿フェーズと、端末を渡す尋問ステップでは口座パネルも出さない
-  const hideAccounts = state.phase === 'handoff';
 
   return (
     <div className="screen game-screen">
@@ -51,7 +49,7 @@ export function GameScreen() {
         </button>
       </div>
 
-      {!hideAccounts && <AccountsPanel state={state} smugglerId={smugglerId} />}
+      <AccountsPanel state={state} mode={mode} smugglerId={smugglerId} />
 
       {error !== null && (
         <div className="error-banner" role="alert">
@@ -69,7 +67,6 @@ export function GameScreen() {
       ) : (
         <>
           {state.phase === 'smuggle' && <SmugglePhase state={state} />}
-          {state.phase === 'handoff' && <HandoffPhase state={state} />}
           {state.phase === 'inspect' &&
             (smugglerAnswering ? (
               <InterrogationPhase state={state} />

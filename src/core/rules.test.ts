@@ -171,10 +171,18 @@ describe('ペナルティ額と勝敗規則', () => {
     expect(judgeOutcome(25_000_000, 25_000_000)).toBe('inspector-win');
   });
 
-  it('密輸額 > コール額 は査察官の勝ち / 密輸額 < コール額 は査察官が外した', () => {
-    expect(judgeOutcome(100_000_000, 25_000_000)).toBe('inspector-win');
+  it('額がずれていれば、読み過ぎでも読み足りなくても外し', () => {
+    // 読み足りない
+    expect(judgeOutcome(100_000_000, 25_000_000)).toBe('smuggler-win');
+    expect(judgeOutcome(50_000_000, 25_000_000)).toBe('smuggler-win');
+    // 読み過ぎ
     expect(judgeOutcome(25_000_000, 50_000_000)).toBe('smuggler-win');
+    expect(judgeOutcome(25_000_000, 100_000_000)).toBe('smuggler-win');
+    // 0匹はどのコールにも一致しない
     expect(judgeOutcome(0, 25_000_000)).toBe('smuggler-win');
+    // 言い当てたときだけ勝ち
+    expect(judgeOutcome(50_000_000, 50_000_000)).toBe('inspector-win');
+    expect(judgeOutcome(100_000_000, 100_000_000)).toBe('inspector-win');
   });
 });
 

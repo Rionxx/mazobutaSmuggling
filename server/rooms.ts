@@ -7,14 +7,7 @@
  * 副作用（乱数・時刻）は引数で注入し、ロジック部分をテスト可能に保つ。
  */
 
-import {
-  createGame,
-  doubt,
-  nextRound,
-  pass,
-  revealToInspector,
-  submitSmuggle,
-} from '../src/core/game';
+import { createGame, doubt, nextRound, pass, submitSmuggle } from '../src/core/game';
 import { inspectorOf, smugglerOf } from '../src/core/rules';
 import type { CallOption, GameState, PlayerId, RoundsPerPlayer, TotalPerPlayer } from '../src/core/types';
 import {
@@ -230,10 +223,7 @@ export function handleGameMessage(room: Room, seat: Seat, msg: ClientMessage): v
       }
       const submitted = submitSmuggle(game, msg.amount);
       if (!submitted.ok) return fail(seat, submitted.error.code, submitted.error.message);
-      // オンラインでは端末の受け渡しが無いので、そのまま査察フェーズへ進める
-      const revealed = revealToInspector(submitted.value);
-      if (!revealed.ok) return fail(seat, revealed.error.code, revealed.error.message);
-      room.game = revealed.value;
+      room.game = submitted.value;
       return broadcastState(room);
     }
 

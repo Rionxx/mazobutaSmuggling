@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { doubt, pass, revealToInspector, submitSmuggle } from '../core/game';
+import { doubt, pass, submitSmuggle } from '../core/game';
 import { inspectorOf, smugglerOf } from '../core/rules';
 import { newGame, unwrap } from '../core/testHelpers';
 import type { PublicGameState } from './protocol';
@@ -38,7 +38,7 @@ describe('FR-22 密輸額の秘匿', () => {
   const SECRET = 100_000_000;
 
   it('AC-22-1: 査察フェーズで、査察官向けペイロードに密輸額が含まれない', () => {
-    const g = unwrap(revealToInspector(unwrap(submitSmuggle(newGame(), SECRET))));
+    const g = unwrap(submitSmuggle(newGame(), SECRET));
     const smuggler = smugglerOf(g);
     const inspector = inspectorOf(g);
 
@@ -51,7 +51,7 @@ describe('FR-22 密輸額の秘匿', () => {
   });
 
   it('AC-22-2: 密輸人向けペイロードには自分の密輸額だけが入る', () => {
-    const g = unwrap(revealToInspector(unwrap(submitSmuggle(newGame(), SECRET))));
+    const g = unwrap(submitSmuggle(newGame(), SECRET));
     const smuggler = smugglerOf(g);
 
     const forSmuggler = redactFor(g, smuggler, smuggler);
@@ -60,7 +60,7 @@ describe('FR-22 密輸額の秘匿', () => {
     expect(forSmuggler.caseAmount).toBeNull();
   });
 
-  it('AC-22-3: 提出直後（handoff）でも査察官には送られない', () => {
+  it('AC-22-3: 提出直後でも査察官には送られない', () => {
     const g = unwrap(submitSmuggle(newGame(), 50_000_000));
     const inspector = inspectorOf(g);
     const forInspector = redactFor(g, inspector, smugglerOf(g));
@@ -70,7 +70,7 @@ describe('FR-22 密輸額の秘匿', () => {
   });
 
   it('AC-22-4: 開封（result）後は双方に開示される', () => {
-    const g = unwrap(pass(unwrap(revealToInspector(unwrap(submitSmuggle(newGame(), SECRET))))));
+    const g = unwrap(pass(unwrap(submitSmuggle(newGame(), SECRET))));
     const smuggler = smugglerOf(g);
     const inspector = inspectorOf(g);
 
@@ -80,7 +80,7 @@ describe('FR-22 密輸額の秘匿', () => {
 
   it('AC-22-5: ダウト後も双方に開示される', () => {
     const g = unwrap(
-      doubt(unwrap(revealToInspector(unwrap(submitSmuggle(newGame(), SECRET)))), 50_000_000),
+      doubt(unwrap(submitSmuggle(newGame(), SECRET)), 50_000_000),
     );
     const inspector = inspectorOf(g);
     expect(redactFor(g, inspector, smugglerOf(g)).caseAmount).toBe(SECRET);
@@ -89,7 +89,7 @@ describe('FR-22 密輸額の秘匿', () => {
   it('AC-22-6: 全4択・全フェーズで、開封前の査察官ペイロードに額が漏れない', () => {
     for (const amount of [0, 25_000_000, 50_000_000, 100_000_000] as const) {
       const submitted = unwrap(submitSmuggle(newGame(), amount));
-      const inspecting = unwrap(revealToInspector(submitted));
+      const inspecting = submitted;
 
       for (const state of [submitted, inspecting]) {
         const inspector = inspectorOf(state);
@@ -104,7 +104,7 @@ describe('FR-22 密輸額の秘匿', () => {
   });
 
   it('AC-22-7: 口座残高は双方に見せる（推測の材料だが仕様上は公開情報）', () => {
-    const g = unwrap(revealToInspector(unwrap(submitSmuggle(newGame(), SECRET))));
+    const g = unwrap(submitSmuggle(newGame(), SECRET));
     const forInspector = redactFor(g, inspectorOf(g), smugglerOf(g));
     // 密輸額を引く前の残高が見えているだけで、額そのものは分からない
     expect(forInspector.accounts.P1.home).toBe(1_000_000_000);
@@ -112,7 +112,7 @@ describe('FR-22 密輸額の秘匿', () => {
   });
 
   it('toClientState は密輸人には額を戻し、査察官には null のままにする', () => {
-    const g = unwrap(revealToInspector(unwrap(submitSmuggle(newGame(), SECRET))));
+    const g = unwrap(submitSmuggle(newGame(), SECRET));
     const smuggler = smugglerOf(g);
     const inspector = inspectorOf(g);
 

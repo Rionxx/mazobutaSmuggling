@@ -377,23 +377,6 @@ body {
   min-height: 1.7em;
 }
 
-/* --- 秘匿 --- */
-
-.handoff {
-  text-align: center;
-  padding: 40px 16px;
-}
-
-.handoff-seal {
-  font-size: 4rem;
-  filter: grayscale(0.3);
-}
-
-.handoff-lead {
-  font-size: 1.05rem;
-  margin: 12px 0;
-}
-
 /* --- 結果 --- */
 
 .case-open {
@@ -1092,4 +1075,98 @@ body {
 /* コントロールと見出しが重ならないように余白を足す */
 .app {
   padding-top: 48px;
+}
+
+/* --- イラスト --- */
+
+.title-art {
+  margin: 0 0 8px;
+}
+
+.title-art-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+
+.title-art-cast {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-top: -30px;
+  position: relative;
+}
+
+.cast-member {
+  margin: 0;
+  text-align: center;
+}
+
+.cast-member figcaption {
+  font-size: 0.68rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.cast-versus {
+  font-size: 0.8rem;
+  color: var(--pink);
+  padding-bottom: 18px;
+}
+
+.account-avatar {
+  vertical-align: middle;
+  margin-right: 5px;
+}
+
+.case-open svg {
+  display: block;
+  margin: 0 auto 6px;
+}
+
+.reaction-row {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin-bottom: 14px;
+}
+
+.reaction {
+  margin: 0;
+  text-align: center;
+}
+
+.reaction figcaption {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.final-card svg {
+  display: block;
+  margin: 0 auto 4px;
+}
+
+.name-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.name-row .field {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.name-row .note {
+  margin: 0 0 8px;
+}
+
+@media (max-width: 420px) {
+  .title-art-cast {
+    gap: 10px;
+  }
 }

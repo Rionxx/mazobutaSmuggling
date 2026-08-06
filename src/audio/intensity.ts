@@ -20,9 +20,6 @@ export function sceneIntensity(screen: Screen, phase: Phase | null): number {
     case 'smuggle':
       // 密輸人が額を選ぶ。静かに、しかし気は抜けない
       return 0.35;
-    case 'handoff':
-      // 端末を渡す間。いちばん静かにして間を作る
-      return 0.2;
     case 'inspect':
       // 疑うかどうかを考えている
       return 0.6;

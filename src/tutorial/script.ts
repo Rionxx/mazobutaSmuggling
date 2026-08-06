@@ -10,7 +10,6 @@ import type { CallOption } from '../core/types';
 export type TutorialAction =
   | { readonly kind: 'explain' }
   | { readonly kind: 'smuggle'; readonly amount: number }
-  | { readonly kind: 'reveal' }
   | { readonly kind: 'pass' }
   | { readonly kind: 'doubt'; readonly call: CallOption }
   | { readonly kind: 'next' }
@@ -58,22 +57,11 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     body: [
       '密輸人は 0匹 / 2,500万匹 / 5,000万匹 / 1億匹 の4択からケースに詰めます。',
       '自国口座の残高で足りない選択肢は選べません。ここでは 2,500万匹 を詰めてみましょう。',
+      '**詰めたら、中身は開封まで誰にも表示されません。** 査察官は額を知らないまま判断します。',
     ],
     cta: '2,500万匹 を詰める',
     action: { kind: 'smuggle', amount: 25_000_000 },
     showAccounts: true,
-    showResult: false,
-  },
-  {
-    id: 'handoff',
-    title: '相手に見せない',
-    body: [
-      'ケースを閉じたら、端末を伏せて査察官に渡します。',
-      '査察官は中身を知りません。ここが読み合いの起点です。',
-    ],
-    cta: '査察官が受け取った',
-    action: { kind: 'reveal' },
-    showAccounts: false,
     showResult: false,
   },
   {
@@ -114,23 +102,14 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     showResult: false,
   },
   {
-    id: 'round2-handoff',
-    title: 'もう一度、伏せて渡す',
-    body: ['査察官はまた中身を知りません。'],
-    cta: '査察官が受け取った',
-    action: { kind: 'reveal' },
-    showAccounts: false,
-    showResult: false,
-  },
-  {
     id: 'doubt',
     title: '選択肢②「ダウト」',
     body: [
-      'もう1つの選択肢が「ダウト」。コール額を 2,500万匹 / 5,000万匹 / 1億匹 の3択から宣言します。密輸は4択、コールは3択です。',
-      'コール額は「**ケースには X 匹以上入っている**」という主張です。',
-      '中身が宣言額 **以上** なら査察官の勝ち。中身を全額没収し、査察官の第三国口座に入ります。',
-      '中身が宣言額を **下回れば** 査察官の外れ。密輸は成立し、さらに **中身の50%** を査察官が密輸人へ支払います。',
-      'なお、自国口座の2倍を超えるコールは宣言できません。',
+      'もう1つの選択肢が「ダウト」。コール額を 2,500万匹 / 5,000万匹 / 1億匹 の3択から宣言します。',
+      'コール額は「**ケースにはちょうど X 匹入っている**」という**言い当て**です。',
+      '**ぴったり一致したときだけ** 査察官の勝ち。中身を全額没収し、査察官の第三国口座に入ります。',
+      '**1匹でもずれたら外れ**。多すぎても少なすぎても没収できず、密輸が成立したうえに **中身の50%** を査察官が支払います。',
+      '外したときの支払いは「中身の額」で決まるので、**どのコールを選んでも支払い額は同じ**です。安全に逃げる手はありません。',
       'ここでは 1億匹 でコールしてみましょう。中身は 5,000万匹 です。',
     ],
     cta: '1億匹 でコールする',
@@ -142,9 +121,10 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'doubt-result',
     title: 'ダウトの結果とペナルティ',
     body: [
-      '中身 5,000万匹 < コール 1億匹。査察官の外れです。',
+      'コール 1億匹 に対して中身は 5,000万匹。ずれているので査察官の外れです。',
       '5,000万匹は無事に第三国口座へ入り、さらにペナルティ 2,500万匹（中身の50%）が査察官から密輸人へ移りました。',
       '1回の読み違いで 7,500万匹の差がつきます。これがダウトの重さです。',
+      '査察官が勝てるのは4×3の組み合わせのうち、額が一致する3通りだけ。ダウトは博打です。',
     ],
     cta: '勝利条件を確認する',
     action: { kind: 'explain' },

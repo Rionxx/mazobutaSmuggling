@@ -180,7 +180,6 @@ describe('場面ごとの緊張度', () => {
       null,
       'setup',
       'smuggle',
-      'handoff',
       'inspect',
       'call',
       'result',

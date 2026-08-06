@@ -18,7 +18,6 @@ function startInspectPhase(): void {
   store().goTitle();
   store().start(10);
   store().submitSmuggle(50_000_000);
-  store().reveal();
 }
 
 /** 1往復ぶん会話する */

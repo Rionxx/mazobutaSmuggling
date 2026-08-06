@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useGameStore } from '../store/gameStore';
+import { PigFace } from './art';
 import {
   CPU_NAME,
   DEFAULT_NAMES,
@@ -48,7 +49,9 @@ export function NamesScreen() {
         {MAX_NAME_LENGTH}文字まで。次回以降も同じ名前が使われます。
       </p>
 
-      <label className="field">
+      <div className="name-row">
+        <PigFace kind="buhita" expression="neutral" size={52} decorative />
+        <label className="field">
         <span className="field-label">{vsCpu ? 'あなたの名前' : 'プレイヤー1（先攻）'}</span>
         <input
           className="field-input"
@@ -62,14 +65,20 @@ export function NamesScreen() {
             setErrors((prev) => ({ ...prev, P1: null }));
           }}
         />
-      </label>
+        </label>
+      </div>
       {errors.P1 !== null && <p className="error">{errors.P1}</p>}
 
       {vsCpu ? (
-        <p className="note">対戦相手は {CPU_NAME} です。</p>
+        <div className="name-row">
+          <PigFace kind="cpu" expression="neutral" size={52} decorative />
+          <p className="note">対戦相手は {CPU_NAME} です。</p>
+        </div>
       ) : (
         <>
-          <label className="field">
+          <div className="name-row">
+            <PigFace kind="tonbi" expression="neutral" size={52} decorative />
+            <label className="field">
             <span className="field-label">プレイヤー2（後攻）</span>
             <input
               className="field-input"
@@ -83,7 +92,8 @@ export function NamesScreen() {
                 setErrors((prev) => ({ ...prev, P2: null }));
               }}
             />
-          </label>
+            </label>
+          </div>
           {errors.P2 !== null && <p className="error">{errors.P2}</p>}
         </>
       )}

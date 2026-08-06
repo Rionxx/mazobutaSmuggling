@@ -15,7 +15,6 @@ import {
   judgeWinner,
   nextRound,
   pass,
-  revealToInspector,
   submitSmuggle,
 } from './game';
 import { availableCalls, availableSmuggles, canDoubt, maxSmuggleFor, smugglerOf } from './rules';
@@ -55,8 +54,8 @@ describe('FR-11 不変条件: 総額の保存', () => {
   });
 
   it('AC-11-1: ダウト（査察官の勝ち）後も総額が保存される', () => {
-    for (const amount of [25_000_000, 50_000_000, 100_000_000]) {
-      const s = playDoubt(newGame(), amount, 25_000_000);
+    for (const amount of [25_000_000, 50_000_000, 100_000_000] as const) {
+      const s = playDoubt(newGame(), amount, amount);
       expect(s.lastResult?.outcome).toBe('inspector-win');
       expect(grandTotal(s)).toBe(GRAND_TOTAL);
     }
@@ -68,6 +67,8 @@ describe('FR-11 不変条件: 総額の保存', () => {
       [25_000_000, 50_000_000],
       [50_000_000, 100_000_000],
       [25_000_000, 100_000_000],
+      [100_000_000, 25_000_000],
+      [100_000_000, 50_000_000],
     ] as const) {
       const s = playDoubt(newGame(), amount, call);
       expect(s.lastResult?.outcome).toBe('smuggler-win');
@@ -87,22 +88,33 @@ describe('FR-11 不変条件: 総額の保存', () => {
     expect(grandTotal(s)).toBe(before);
   });
 
-  it('D-1: コール上限規則により、正規フローではペナルティの残高不足に到達しない', () => {
-    // call ≦ 査察官.home × 2 かつ 密輸額 < call なので、
-    // ペナルティ = floor(密輸額/2) < call/2 ≦ 査察官.home が常に成立する。
-    for (const home of [12_500_000, 25_000_000, 50_000_000, 100_000_000, 1_000_000_000]) {
-      const g = withAccounts(newGame(), { P2: { home } });
-      for (const call of [25_000_000, 50_000_000, 100_000_000] as const) {
-        if (call > home * 2) continue;
-        for (const amount of [0, 25_000_000, 50_000_000] as const) {
-          if (amount >= call) continue;
-          const s = playDoubt(g, amount, call);
-          expect(s.lastResult?.outcome).toBe('smuggler-win');
-          expect(s.lastResult?.penaltyPaid).toBe(s.lastResult?.penaltyRequested);
-          expect(s.accounts.P2.home).toBeGreaterThanOrEqual(0);
-        }
-      }
-    }
+  it('D-1: 言い当て方式では、ペナルティの残高不足が実際に起こりうる', () => {
+    // コール上限（call ≦ 査察官.home × 2）は**コール額**に対する制約。
+    // 一方ペナルティは**密輸額**の 50% なので、低いコールで大きな密輸を外すと
+    // 支払い能力を超える。かつては到達しない防御的仕様だったが、今は現実に起きる。
+    //
+    // 査察官の自国口座 1250万 → 2500万コールのみ可能。
+    // そこへ 1億の密輸を外すと、ペナルティ要求は 5000万。
+    const g = withAccounts(newGame(), { P2: { home: 12_500_000 } });
+    const before = grandTotal(g);
+    const s = playDoubt(g, 100_000_000, 25_000_000);
+
+    expect(s.lastResult?.outcome).toBe('smuggler-win');
+    expect(s.lastResult?.penaltyRequested).toBe(50_000_000);
+    // 残高を上限として打ち切られる（CLAUDE.md §1.4 確定仕様）
+    expect(s.lastResult?.penaltyPaid).toBe(12_500_000);
+    expect(s.accounts.P2.home).toBe(0);
+    expect(s.accounts.P2.home).toBeGreaterThanOrEqual(0);
+    // 打ち切られても総額は保存される
+    expect(grandTotal(s)).toBe(before);
+  });
+
+  it('D-1: 残高が足りていれば要求額どおり支払われる', () => {
+    const g = withAccounts(newGame(), { P2: { home: 60_000_000 } });
+    const s = playDoubt(g, 100_000_000, 25_000_000);
+    expect(s.lastResult?.penaltyRequested).toBe(50_000_000);
+    expect(s.lastResult?.penaltyPaid).toBe(50_000_000);
+    expect(s.accounts.P2.home).toBe(10_000_000);
   });
 
   it('AC-11-2 / AC-11-3: 10/15/20 × 総額3択 をランダムに通しても総額と非負性が保たれる', () => {
@@ -185,7 +197,6 @@ describe('FR-13 純粋性', () => {
     doubt(inspecting, 50_000_000);
     doubt(inspecting, 100_000_000);
     chooseDoubt(inspecting);
-    revealToInspector(inspecting);
     expect(snapshot(inspecting)).toEqual(beforeInspect);
 
     const settled = playDoubt(newGame(10), 50_000_000, 100_000_000);
