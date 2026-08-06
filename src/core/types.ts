@@ -14,12 +14,15 @@ export type SmuggleOption = 0 | 25_000_000 | 50_000_000 | 100_000_000;
 /** 各プレイヤーが密輸人を務める回数 */
 export type RoundsPerPlayer = 10 | 15 | 20;
 
+/** 1人あたりの総額（CLAUDE.md §1.1） */
+export type TotalPerPlayer = 1_000_000_000 | 3_000_000_000 | 5_000_000_000;
+
 /** 口座。単位は「匹」。常に非負の整数。 */
 export interface Accounts {
-  /** 自国口座（手元・勝敗判定の対象） */
+  /** 自国口座（密輸の原資。**勝敗に含まない** / CLAUDE.md §1.1） */
   readonly home: number;
-  /** 相手国口座（密輸原資・勝敗判定に含めない） */
-  readonly foreign: number;
+  /** 第三国口座（密輸の到達先。**ここで勝敗が決まる** / CLAUDE.md §1.5） */
+  readonly third: number;
 }
 
 export type Phase =
@@ -58,6 +61,8 @@ export type Winner =
 export interface GameState {
   readonly phase: Phase;
   readonly roundsPerPlayer: RoundsPerPlayer;
+  /** 1人あたりの初期総額 */
+  readonly totalPerPlayer: TotalPerPlayer;
   /** 総ラウンド数 = roundsPerPlayer * 2 */
   readonly totalRounds: number;
   /** 0 始まり。偶数ラウンドは firstPlayer が密輸人 */
@@ -80,7 +85,8 @@ export type GameErrorCode =
   | 'AMOUNT_OVER_BALANCE'
   | 'AMOUNT_NOT_ALLOWED'
   | 'CALL_NOT_AVAILABLE'
-  | 'INVALID_ROUNDS';
+  | 'INVALID_ROUNDS'
+  | 'INVALID_TOTAL';
 
 export interface GameError {
   readonly code: GameErrorCode;
@@ -107,13 +113,13 @@ export interface SmuggleAvailability {
 
 // --- 定数（CLAUDE.md §1.1 / §1.3 / §1.4） ---
 
-/** 自国口座の初期値: 1億匹 */
-export const INITIAL_HOME = 100_000_000;
-/** 相手国口座の初期値: 3億匹 */
-export const INITIAL_FOREIGN = 300_000_000;
-/** 1人あたりの初期総額: 4億匹 */
-export const TOTAL_PER_PLAYER = INITIAL_HOME + INITIAL_FOREIGN;
-/** 1ラウンドの密輸上限: 1億匹 */
+/** 総額の選択肢: 10億 / 30億 / 50億 */
+export const TOTAL_CHOICES: readonly TotalPerPlayer[] = [
+  1_000_000_000, 3_000_000_000, 5_000_000_000,
+];
+export const DEFAULT_TOTAL: TotalPerPlayer = 1_000_000_000;
+
+/** 1ラウンドの密輸上限: 1億匹（総額によらず固定 / CLAUDE.md §1.3） */
 export const MAX_SMUGGLE = 100_000_000;
 
 export const CALL_OPTIONS: readonly CallOption[] = [25_000_000, 50_000_000, 100_000_000];
@@ -122,6 +128,10 @@ export const SMUGGLE_OPTIONS: readonly SmuggleOption[] = [0, 25_000_000, 50_000_
 export const ROUNDS_CHOICES: readonly RoundsPerPlayer[] = [10, 15, 20];
 
 export const PLAYER_IDS: readonly PlayerId[] = ['P1', 'P2'];
+
+export function isTotalPerPlayer(n: number): n is TotalPerPlayer {
+  return TOTAL_CHOICES.includes(n as TotalPerPlayer);
+}
 
 // --- Result ヘルパ ---
 

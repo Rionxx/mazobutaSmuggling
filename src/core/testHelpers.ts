@@ -3,7 +3,7 @@
  */
 
 import { createGame, doubt, pass, revealToInspector, submitSmuggle } from './game';
-import type { Accounts, CallOption, GameState, PlayerId, Result } from './types';
+import type { Accounts, CallOption, GameState, PlayerId, Result, TotalPerPlayer } from './types';
 
 /** Result を剥がす。失敗したらテストを落とす。 */
 export function unwrap<T>(r: Result<T>): T {
@@ -17,18 +17,27 @@ export function unwrapErr<T>(r: Result<T>): { code: string; message: string } {
   return r.error;
 }
 
-export function newGame(rounds: 10 | 15 | 20 = 10, firstPlayer: PlayerId = 'P1'): GameState {
-  return unwrap(createGame(rounds, firstPlayer));
+export function newGame(
+  rounds: 10 | 15 | 20 = 10,
+  total: TotalPerPlayer = 1_000_000_000,
+  firstPlayer: PlayerId = 'P1',
+): GameState {
+  return unwrap(createGame(rounds, total, firstPlayer));
 }
 
-/** 口座を任意の値に差し替えたテスト用 state を作る。 */
+/**
+ * 口座を任意の値に差し替えたテスト用 state を作る。
+ *
+ * 【注意】この関数は**総額の不変条件を破る**。
+ * 不変条件を検証する場合は定数ではなく「操作前の総額」と比較すること。
+ */
 export function withAccounts(
   state: GameState,
   accounts: Partial<Record<PlayerId, Partial<Accounts>>>,
 ): GameState {
   const merge = (id: PlayerId): Accounts => ({
     home: accounts[id]?.home ?? state.accounts[id].home,
-    foreign: accounts[id]?.foreign ?? state.accounts[id].foreign,
+    third: accounts[id]?.third ?? state.accounts[id].third,
   });
   return { ...state, accounts: { P1: merge('P1'), P2: merge('P2') } };
 }
@@ -48,13 +57,13 @@ export function playDoubt(state: GameState, amount: number, call: CallOption): G
   return unwrap(doubt(toInspect(state, amount), call));
 }
 
-/** 両プレイヤーの (自国 + 相手国) の総和。不変条件の検証に使う。 */
+/** 両プレイヤーの (自国 + 第三国) の総和。不変条件の検証に使う。 */
 export function grandTotal(state: GameState): number {
   return (
     state.accounts.P1.home +
-    state.accounts.P1.foreign +
+    state.accounts.P1.third +
     state.accounts.P2.home +
-    state.accounts.P2.foreign
+    state.accounts.P2.third
   );
 }
 
@@ -62,8 +71,8 @@ export function grandTotal(state: GameState): number {
 export function allNonNegative(state: GameState): boolean {
   return (
     state.accounts.P1.home >= 0 &&
-    state.accounts.P1.foreign >= 0 &&
+    state.accounts.P1.third >= 0 &&
     state.accounts.P2.home >= 0 &&
-    state.accounts.P2.foreign >= 0
+    state.accounts.P2.third >= 0
   );
 }

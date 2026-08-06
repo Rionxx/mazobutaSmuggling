@@ -31,13 +31,13 @@ describe('FR-03 密輸額の入力', () => {
     expect(unwrapErr(validateSmuggle(newGame(), 100_000_001)).code).toBe('AMOUNT_OVER_LIMIT');
   });
 
-  it('AC-03-4: 相手国口座ちょうど（5000万匹）は受理される', () => {
-    const s = withAccounts(newGame(), { P1: { foreign: 50_000_000 } });
+  it('AC-03-4: 自国口座ちょうど（5000万匹）は受理される', () => {
+    const s = withAccounts(newGame(), { P1: { home: 50_000_000 } });
     expect(unwrap(validateSmuggle(s, 50_000_000))).toBe(50_000_000);
   });
 
-  it('AC-03-5: 相手国口座を超える選択肢は AMOUNT_OVER_BALANCE で拒否される', () => {
-    const s = withAccounts(newGame(), { P1: { foreign: 50_000_000 } });
+  it('AC-03-5: 自国口座を超える選択肢は AMOUNT_OVER_BALANCE で拒否される', () => {
+    const s = withAccounts(newGame(), { P1: { home: 50_000_000 } });
     expect(unwrapErr(validateSmuggle(s, 100_000_000)).code).toBe('AMOUNT_OVER_BALANCE');
   });
 
@@ -63,9 +63,9 @@ describe('FR-03 密輸額の入力', () => {
     }
   });
 
-  it('maxSmuggleFor は min(1億, 相手国口座) を返す', () => {
+  it('maxSmuggleFor は min(1億, 自国口座) を返す', () => {
     expect(maxSmuggleFor(newGame())).toBe(100_000_000);
-    expect(maxSmuggleFor(withAccounts(newGame(), { P1: { foreign: 7_000_000 } }))).toBe(7_000_000);
+    expect(maxSmuggleFor(withAccounts(newGame(), { P1: { home: 7_000_000 } }))).toBe(7_000_000);
   });
 });
 
@@ -76,13 +76,13 @@ describe('密輸4択の可否（CLAUDE.md §1.3）', () => {
     ]);
   });
 
-  it('相手国口座が潤沢なら4択すべて有効', () => {
+  it('自国口座が潤沢なら4択すべて有効', () => {
     expect(availableSmuggles(newGame()).every((s) => s.enabled)).toBe(true);
   });
 
   it('残高が足りない選択肢だけが無効になる', () => {
     const cases: ReadonlyArray<readonly [number, readonly boolean[]]> = [
-      [300_000_000, [true, true, true, true]],
+      [1_000_000_000, [true, true, true, true]],
       [100_000_000, [true, true, true, true]],
       [99_999_999, [true, true, true, false]],
       [50_000_000, [true, true, true, false]],
@@ -91,24 +91,24 @@ describe('密輸4択の可否（CLAUDE.md §1.3）', () => {
       [24_999_999, [true, false, false, false]],
       [0, [true, false, false, false]],
     ];
-    for (const [foreign, expected] of cases) {
-      const s = withAccounts(newGame(), { P1: { foreign } });
-      expect(availableSmuggles(s).map((o) => o.enabled), `foreign=${foreign}`).toEqual([...expected]);
+    for (const [home, expected] of cases) {
+      const s = withAccounts(newGame(), { P1: { home } });
+      expect(availableSmuggles(s).map((o) => o.enabled), `home=${home}`).toEqual([...expected]);
     }
   });
 
   it('0匹は原資が尽きても常に選べる', () => {
-    const s = withAccounts(newGame(), { P1: { foreign: 0 } });
+    const s = withAccounts(newGame(), { P1: { home: 0 } });
     expect(availableSmuggles(s)[0]).toEqual({ value: 0, enabled: true, reason: null });
     expect(maxSmuggleOptionFor(s)).toBe(0);
   });
 
   it('maxSmuggleOptionFor は選べる最大の選択肢を返す', () => {
     expect(maxSmuggleOptionFor(newGame())).toBe(100_000_000);
-    expect(maxSmuggleOptionFor(withAccounts(newGame(), { P1: { foreign: 60_000_000 } }))).toBe(
+    expect(maxSmuggleOptionFor(withAccounts(newGame(), { P1: { home: 60_000_000 } }))).toBe(
       50_000_000,
     );
-    expect(maxSmuggleOptionFor(withAccounts(newGame(), { P1: { foreign: 10_000_000 } }))).toBe(0);
+    expect(maxSmuggleOptionFor(withAccounts(newGame(), { P1: { home: 10_000_000 } }))).toBe(0);
   });
 });
 
@@ -157,28 +157,30 @@ describe('FR-19 有効なコールが無い場合はダウト不可', () => {
 });
 
 describe('ペナルティ額と勝敗規則', () => {
-  it('AC-08-3: ペナルティは必ず整数で、3択それぞれの 50% になる', () => {
+  it('AC-08-3: ペナルティは【密輸額】の 50% で必ず整数', () => {
+    expect(penaltyFor(0)).toBe(0);
     expect(penaltyFor(25_000_000)).toBe(12_500_000);
     expect(penaltyFor(50_000_000)).toBe(25_000_000);
     expect(penaltyFor(100_000_000)).toBe(50_000_000);
-    for (const call of [25_000_000, 50_000_000, 100_000_000] as const) {
-      expect(Number.isInteger(penaltyFor(call))).toBe(true);
+    for (const amount of [0, 25_000_000, 50_000_000, 100_000_000]) {
+      expect(Number.isInteger(penaltyFor(amount))).toBe(true);
     }
   });
 
-  it('AC-07-2: コール額 == 密輸額 は査察官の勝ち（≧ である）', () => {
+  it('AC-07-2: 密輸額 == コール額 は査察官の勝ち（≧ である）', () => {
     expect(judgeOutcome(25_000_000, 25_000_000)).toBe('inspector-win');
   });
 
-  it('コール額 > 密輸額 は査察官の勝ち / コール額 < 密輸額 は密輸人の勝ち', () => {
-    expect(judgeOutcome(20_000_000, 25_000_000)).toBe('inspector-win');
-    expect(judgeOutcome(25_000_001, 25_000_000)).toBe('smuggler-win');
+  it('密輸額 > コール額 は査察官の勝ち / 密輸額 < コール額 は査察官が外した', () => {
+    expect(judgeOutcome(100_000_000, 25_000_000)).toBe('inspector-win');
+    expect(judgeOutcome(25_000_000, 50_000_000)).toBe('smuggler-win');
+    expect(judgeOutcome(0, 25_000_000)).toBe('smuggler-win');
   });
 });
 
 describe('AC-02-3 密輸人の交代', () => {
   it('偶数ラウンドは先攻、奇数ラウンドは後攻が密輸人', () => {
-    const g = newGame(10, 'P1');
+    const g = newGame(10, 1_000_000_000, 'P1');
     expect(smugglerOf({ ...g, roundIndex: 0 })).toBe('P1');
     expect(inspectorOf({ ...g, roundIndex: 0 })).toBe('P2');
     expect(smugglerOf({ ...g, roundIndex: 1 })).toBe('P2');
@@ -187,7 +189,7 @@ describe('AC-02-3 密輸人の交代', () => {
   });
 
   it('先攻を P2 にすると入れ替わる', () => {
-    const g = newGame(10, 'P2');
+    const g = newGame(10, 1_000_000_000, 'P2');
     expect(smugglerOf({ ...g, roundIndex: 0 })).toBe('P2');
     expect(smugglerOf({ ...g, roundIndex: 1 })).toBe('P1');
   });

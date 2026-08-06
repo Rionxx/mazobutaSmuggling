@@ -97,13 +97,13 @@ describe('FR-17 状況別の煽りテキスト', () => {
     expect(draw.kind).toBe('draw');
     expect(draw.margin).toBe(0);
 
-    const close = withAccounts(g, { P1: { home: 110_000_000 } });
+    const close = withAccounts(g, { P1: { third: 10_000_000 } });
     expect(tauntForFinal(close, judgeWinner(close)).kind).toBe('close');
 
-    const clear = withAccounts(g, { P1: { home: 200_000_000 } });
+    const clear = withAccounts(g, { P1: { third: 100_000_000 } });
     expect(tauntForFinal(clear, judgeWinner(clear)).kind).toBe('clear');
 
-    const blowout = withAccounts(g, { P1: { home: 350_000_000 } });
+    const blowout = withAccounts(g, { P1: { third: 250_000_000 } });
     expect(tauntForFinal(blowout, judgeWinner(blowout)).kind).toBe('blowout');
   });
 
@@ -131,7 +131,7 @@ describe('FR-17 状況別の煽りテキスト', () => {
   it('同じ結果には常に同じ文言が返る（決定的・乱数を使わない）', () => {
     const r: RoundResult = { ...baseResult, roundIndex: 3 };
     expect(tauntForRound(r)).toEqual(tauntForRound(r));
-    const g = withAccounts(newGame(), { P1: { home: 150_000_000 } });
+    const g = withAccounts(newGame(), { P1: { third: 150_000_000 } });
     expect(tauntForFinal(g, judgeWinner(g))).toEqual(tauntForFinal(g, judgeWinner(g)));
   });
 });
@@ -152,8 +152,8 @@ describe('FR-09 の演出（ペナルティ打ち切り）', () => {
 
 describe('密輸フェーズの煽り', () => {
   it('原資が尽きた場合と残っている場合で文言が変わる', () => {
-    const empty = withAccounts(newGame(), { P1: { foreign: 0 } });
-    const low = withAccounts(newGame(), { P1: { foreign: 5_000_000 } });
+    const empty = withAccounts(newGame(), { P1: { home: 0 } });
+    const low = withAccounts(newGame(), { P1: { home: 5_000_000 } });
     const full = newGame();
     expect(tauntForSmuggler(empty, 'P1')).toContain('ゼロ');
     expect(tauntForSmuggler(low, 'P1')).not.toBe(tauntForSmuggler(empty, 'P1'));

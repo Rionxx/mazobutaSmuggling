@@ -1,5 +1,5 @@
 /**
- * CPU が密輸人のとき、どの回答を選ぶか。
+ * CPU の尋問まわりの判断。
  *
  * 演出のみなので勝敗には影響しないが、CPU が毎回同じ温度で答えると
  * 「答えの温度＝密輸額」という誤った相関を人間が学習してしまう。
@@ -7,6 +7,7 @@
  */
 
 import type { Answer, Question } from './questions';
+import { MAX_EXCHANGES } from './questions';
 
 export type Rng = () => number;
 
@@ -21,9 +22,21 @@ export function chooseCpuAnswer(question: Question, rng: Rng): Answer {
   return picked;
 }
 
-/** CPU が査察官のとき、尋問するかどうか。演出なので軽めの頻度にする。 */
+/** CPU が査察官のとき、そもそも問い詰めるかどうか。 */
 export function shouldCpuInterrogate(rng: Rng): boolean {
-  return rng() < 0.45;
+  return rng() < 0.55;
+}
+
+/**
+ * CPU が査察官のとき、回答を聞いたあとさらに追及するか。
+ *
+ * 往復が進むほど打ち切りやすくする（延々と続くとテンポが悪いため）。
+ * 上限に達したら必ず打ち切る。
+ */
+export function shouldCpuPressFurther(exchangeCount: number, rng: Rng): boolean {
+  if (exchangeCount >= MAX_EXCHANGES) return false;
+  const chance = exchangeCount === 1 ? 0.5 : 0.25;
+  return rng() < chance;
 }
 
 /** CPU が査察官のとき、どの質問を投げるか。 */

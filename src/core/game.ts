@@ -3,7 +3,7 @@
  * 準拠: docs/03-design.md §3.4 / §4
  */
 
-import { createAccounts, moveForeignToHome, seizeToInspector, transferPenalty } from './account';
+import { createAccounts, moveHomeToThird, seizeToInspector, transferPenalty } from './account';
 import {
   canDoubt,
   inspectorOf,
@@ -14,8 +14,10 @@ import {
   validateSmuggle,
 } from './rules';
 import {
+  DEFAULT_TOTAL,
   err,
   isRoundsPerPlayer,
+  isTotalPerPlayer,
   ok,
   type Accounts,
   type CallOption,
@@ -24,6 +26,7 @@ import {
   type Phase,
   type Result,
   type RoundResult,
+  type TotalPerPlayer,
   type Winner,
 } from './types';
 
@@ -39,17 +42,26 @@ function requirePhase<T extends Phase>(
 }
 
 /** 新規ゲーム（AC-01-1 / AC-02-1 / AC-02-4） */
-export function createGame(roundsPerPlayer: number, firstPlayer: PlayerId = 'P1'): Result<GameState> {
+export function createGame(
+  roundsPerPlayer: number,
+  totalPerPlayer: number = DEFAULT_TOTAL,
+  firstPlayer: PlayerId = 'P1',
+): Result<GameState> {
   if (!isRoundsPerPlayer(roundsPerPlayer)) {
     return err('INVALID_ROUNDS', 'ターン数は 10 / 15 / 20 から選んでください。');
   }
+  if (!isTotalPerPlayer(totalPerPlayer)) {
+    return err('INVALID_TOTAL', '総額は 10億匹 / 30億匹 / 50億匹 から選んでください。');
+  }
+  const total: TotalPerPlayer = totalPerPlayer;
   return ok({
     phase: 'smuggle',
     roundsPerPlayer,
+    totalPerPlayer: total,
     totalRounds: roundsPerPlayer * 2,
     roundIndex: 0,
     firstPlayer,
-    accounts: { P1: createAccounts(), P2: createAccounts() },
+    accounts: { P1: createAccounts(total), P2: createAccounts(total) },
     caseAmount: null,
     lastResult: null,
     history: [],
@@ -123,7 +135,7 @@ export function pass(state: GameState): Result<GameState> {
 
   const accounts: Record<PlayerId, Accounts> = {
     ...state.accounts,
-    [smugglerId]: moveForeignToHome(state.accounts[smugglerId], caseAmount),
+    [smugglerId]: moveHomeToThird(state.accounts[smugglerId], caseAmount),
   };
 
   return ok(
@@ -166,7 +178,7 @@ export function doubt(state: GameState, call: CallOption): Result<GameState> {
   const outcome = judgeOutcome(caseAmount, call);
 
   if (outcome === 'inspector-win') {
-    // 没収: 密輸人の相手国口座 → 査察官の自国口座。caseAmount が 0 なら何も動かない（AC-07-3）
+    // 没収: 密輸人の自国口座 → 査察官の第三国口座（密輸額の全額 / CLAUDE.md §1.4）
     const moved = seizeToInspector(smuggler, inspector, caseAmount);
     const accounts: Record<PlayerId, Accounts> = {
       ...state.accounts,
@@ -189,9 +201,10 @@ export function doubt(state: GameState, call: CallOption): Result<GameState> {
     );
   }
 
-  // 密輸人の勝ち: 密輸成立 + ペナルティ
-  const smuggledAccounts = moveForeignToHome(smuggler, caseAmount);
-  const penaltyRequested = penaltyFor(call);
+  // 密輸人の勝ち（査察官が外した）: 密輸成立 + ペナルティ
+  // ペナルティはコール額ではなく **密輸額** の 50%（CLAUDE.md §1.4）
+  const smuggledAccounts = moveHomeToThird(smuggler, caseAmount);
+  const penaltyRequested = penaltyFor(caseAmount);
   const moved = transferPenalty(inspector, smuggledAccounts, penaltyRequested);
 
   const accounts: Record<PlayerId, Accounts> = {
@@ -228,10 +241,10 @@ export function nextRound(state: GameState): Result<GameState> {
   return ok({ ...state, phase: 'smuggle', roundIndex: nextIndex, caseAmount: null });
 }
 
-/** FR-10: 自国口座のみを比較する。相手国口座は含めない。同数は引き分け。 */
+/** FR-10: **第三国口座**のみを比較する。自国口座（原資）は含めない。同数は引き分け。 */
 export function judgeWinner(state: GameState): Winner {
-  const p1 = state.accounts.P1.home;
-  const p2 = state.accounts.P2.home;
+  const p1 = state.accounts.P1.third;
+  const p2 = state.accounts.P2.third;
   if (p1 === p2) return { kind: 'draw' };
   return { kind: 'win', playerId: p1 > p2 ? 'P1' : 'P2' };
 }

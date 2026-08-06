@@ -30,8 +30,8 @@ export function FinishedScreen({ state, mode }: Props) {
       playedAt: new Date().toISOString(),
       mode,
       roundsPerPlayer: state.roundsPerPlayer,
-      homeP1: state.accounts.P1.home,
-      homeP2: state.accounts.P2.home,
+      homeP1: state.accounts.P1.third,
+      homeP2: state.accounts.P2.third,
       winner: winner.kind === 'win' ? winner.playerId : null,
     });
   }, [mode, state, winner]);
@@ -55,9 +55,9 @@ export function FinishedScreen({ state, mode }: Props) {
             }`}
           >
             <div className="final-name">{nameOf(id)}</div>
-            <div className="final-home">{formatHiki(state.accounts[id].home)}</div>
+            <div className="final-home">{formatHiki(state.accounts[id].third)}</div>
             <div className="final-foreign">
-              相手国口座 {formatHiki(state.accounts[id].foreign)}（判定に含まない）
+              自国口座（原資） {formatHiki(state.accounts[id].home)}（判定に含まない）
             </div>
           </div>
         ))}

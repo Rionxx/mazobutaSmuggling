@@ -3,6 +3,7 @@ import type { GameState } from '../core/types';
 import { useGameStore } from '../store/gameStore';
 import { formatHiki } from '../theme/format';
 import { InterrogationLog } from './InterrogationPhase';
+import { MAX_EXCHANGES } from '../interrogation/questions';
 
 interface Props {
   state: GameState;
@@ -29,12 +30,16 @@ export function InspectPhase({ state }: Props) {
         通しますか、それとも開けますか。
       </p>
 
-      {interrogation.used && <InterrogationLog />}
+      <InterrogationLog />
 
-      {!interrogation.used && (
+      {interrogation.log.length < MAX_EXCHANGES && (
         <button type="button" className="btn btn-interrogate" onClick={beginInterrogation}>
-          問い詰める
-          <span className="btn-sub">1ラウンドに1回。答えは嘘かもしれない</span>
+          {interrogation.log.length === 0 ? '問い詰める' : 'もう一度問い詰める'}
+          <span className="btn-sub">
+            {interrogation.log.length === 0
+              ? `1ラウンドに ${MAX_EXCHANGES} 回まで。答えは嘘かもしれない`
+              : `あと ${MAX_EXCHANGES - interrogation.log.length} 回`}
+          </span>
         </button>
       )}
 

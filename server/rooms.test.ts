@@ -103,14 +103,14 @@ describe('FR-23 サーバ権威: 手番でない操作を弾く', () => {
   let h: Harness;
   beforeEach(() => {
     h = setup();
-    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'start-game', roundsPerPlayer: 10 });
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'start-game', roundsPerPlayer: 10, totalPerPlayer: 1_000_000_000 });
     h.sent.P1 = [];
     h.sent.P2 = [];
   });
 
   it('AC-23-4: ホスト以外は start-game できない', () => {
     const fresh = setup();
-    handleGameMessage(fresh.room, seatOf(fresh, 'P2'), { type: 'start-game', roundsPerPlayer: 10 });
+    handleGameMessage(fresh.room, seatOf(fresh, 'P2'), { type: 'start-game', roundsPerPlayer: 10, totalPerPlayer: 1_000_000_000 });
     expect(errorsOf(fresh, 'P2')[0]?.code).toBe('NOT_HOST');
     expect(fresh.room.game).toBeNull();
   });
@@ -146,7 +146,7 @@ describe('FR-23 サーバ権威: 手番でない操作を弾く', () => {
   it('AC-23-8: 無効なコール額はサーバが拒否する', () => {
     h.room.game = {
       ...h.room.game!,
-      accounts: { ...h.room.game!.accounts, P2: { home: 12_000_000, foreign: 300_000_000 } },
+      accounts: { ...h.room.game!.accounts, P2: { home: 12_000_000, third: 0 } },
     };
     handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'submit-smuggle', amount: 50_000_000 });
     h.sent.P2 = [];
@@ -168,15 +168,47 @@ describe('FR-23 サーバ権威: 手番でない操作を弾く', () => {
     expect(h.room.interrogation.answerId).toBe('a1');
   });
 
-  it('AC-23-10: 尋問は1ラウンドに1回まで', () => {
+  it('AC-23-10: 追及は1ラウンドに3往復まで', () => {
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'submit-smuggle', amount: 25_000_000 });
+
+    // 3往復ぶん会話する
+    for (let i = 0; i < 3; i += 1) {
+      handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'begin-interrogation' });
+      handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'ask-question', questionId: 'q-amount' });
+      handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'answer-question', answerId: 'a1' });
+    }
+    expect(h.room.interrogation.log).toHaveLength(3);
+    h.sent.P2 = [];
+
+    // 4往復目は拒否される
+    handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'begin-interrogation' });
+    expect(errorsOf(h, 'P2')[0]?.code).toBe('MAX_EXCHANGES');
+
+    handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'press-further' });
+    expect(errorsOf(h, 'P2')[1]?.code).toBe('MAX_EXCHANGES');
+  });
+
+  it('AC-23-14: press-further は査察官のみ、会話ログが積み上がる', () => {
     handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'submit-smuggle', amount: 25_000_000 });
     handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'begin-interrogation' });
     handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'ask-question', questionId: 'q-amount' });
-    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'answer-question', answerId: 'a1' });
-    h.sent.P2 = [];
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'answer-question', answerId: 'a2' });
+    expect(h.room.interrogation.log).toEqual([{ questionId: 'q-amount', answerId: 'a2' }]);
 
-    handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'begin-interrogation' });
-    expect(errorsOf(h, 'P2')[0]?.code).toBe('ALREADY_USED');
+    h.sent.P1 = [];
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'press-further' });
+    expect(errorsOf(h, 'P1')[0]?.code).toBe('NOT_YOUR_TURN');
+
+    handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'press-further' });
+    expect(h.room.interrogation.stage).toBe('asking');
+    expect(h.room.interrogation.log).toHaveLength(1);
+
+    handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'ask-question', questionId: 'q-swear' });
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'answer-question', answerId: 'a3' });
+    expect(h.room.interrogation.log).toEqual([
+      { questionId: 'q-amount', answerId: 'a2' },
+      { questionId: 'q-swear', answerId: 'a3' },
+    ]);
   });
 
   it('尋問状態は次のラウンドでリセットされる', () => {
@@ -192,6 +224,7 @@ describe('FR-23 サーバ権威: 手番でない操作を弾く', () => {
       questionId: null,
       answerId: null,
       used: false,
+      log: [],
     });
   });
 });
@@ -199,7 +232,7 @@ describe('FR-23 サーバ権威: 手番でない操作を弾く', () => {
 describe('FR-22 送信ペイロードに密輸額が漏れない', () => {
   it('AC-22-12: 査察官へ送られた state に密輸額が含まれない', () => {
     const h = setup();
-    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'start-game', roundsPerPlayer: 10 });
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'start-game', roundsPerPlayer: 10, totalPerPlayer: 1_000_000_000 });
     h.sent.P1 = [];
     h.sent.P2 = [];
 
@@ -210,7 +243,13 @@ describe('FR-22 送信ペイロードに密輸額が漏れない', () => {
     expect(toInspector!.state.caseAmount).toBeNull();
     expect(toInspector!.state.myCaseAmount).toBeNull();
     // 口座残高（公開情報）を除いた部分に密輸額が現れないこと
-    const { accounts: _a, history: _h, lastResult: _l, ...rest } = toInspector!.state;
+    const {
+      accounts: _a,
+      history: _h,
+      lastResult: _l,
+      totalPerPlayer: _t,
+      ...rest
+    } = toInspector!.state;
     expect(JSON.stringify(rest)).not.toContain('100000000');
 
     const toSmuggler = lastState(h, 'P1');
@@ -219,7 +258,7 @@ describe('FR-22 送信ペイロードに密輸額が漏れない', () => {
 
   it('AC-22-13: 開封後は両者の state に密輸額が入る', () => {
     const h = setup();
-    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'start-game', roundsPerPlayer: 10 });
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'start-game', roundsPerPlayer: 10, totalPerPlayer: 1_000_000_000 });
     handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'submit-smuggle', amount: 100_000_000 });
     h.sent.P1 = [];
     h.sent.P2 = [];
@@ -232,7 +271,7 @@ describe('FR-22 送信ペイロードに密輸額が漏れない', () => {
 
   it('broadcastState は接続中の全員へ送る', () => {
     const h = setup();
-    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'start-game', roundsPerPlayer: 10 });
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'start-game', roundsPerPlayer: 10, totalPerPlayer: 1_000_000_000 });
     h.sent.P1 = [];
     h.sent.P2 = [];
     broadcastState(h.room);
@@ -244,7 +283,7 @@ describe('FR-22 送信ペイロードに密輸額が漏れない', () => {
 describe('FR-23 サーバの判定は core と一致する（ロジックの複製がない）', () => {
   it('AC-23-11: パスの結果が core 直呼びと一致する', () => {
     const h = setup();
-    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'start-game', roundsPerPlayer: 10 });
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'start-game', roundsPerPlayer: 10, totalPerPlayer: 1_000_000_000 });
     handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'submit-smuggle', amount: 25_000_000 });
     handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'pass' });
 
@@ -256,7 +295,7 @@ describe('FR-23 サーバの判定は core と一致する（ロジックの複�
 
   it('AC-23-12: ダウトの結果が core 直呼びと一致する', () => {
     const h = setup();
-    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'start-game', roundsPerPlayer: 10 });
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'start-game', roundsPerPlayer: 10, totalPerPlayer: 1_000_000_000 });
     handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'submit-smuggle', amount: 100_000_000 });
     handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'doubt', call: 50_000_000 });
 
@@ -271,7 +310,7 @@ describe('FR-23 サーバの判定は core と一致する（ロジックの複�
 
   it('AC-23-13: ゲームを最後まで進行でき、不変条件が保たれる', () => {
     const h = setup();
-    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'start-game', roundsPerPlayer: 10 });
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'start-game', roundsPerPlayer: 10, totalPerPlayer: 1_000_000_000 });
 
     let guard = 0;
     while (h.room.game !== null && h.room.game.phase !== 'finished') {
@@ -298,7 +337,7 @@ describe('FR-23 サーバの判定は core と一致する（ロジックの複�
     expect(g.phase).toBe('finished');
     expect(g.history).toHaveLength(20);
     const total =
-      g.accounts.P1.home + g.accounts.P1.foreign + g.accounts.P2.home + g.accounts.P2.foreign;
-    expect(total).toBe(800_000_000);
+      g.accounts.P1.home + g.accounts.P1.third + g.accounts.P2.home + g.accounts.P2.third;
+    expect(total).toBe(2_000_000_000);
   });
 });

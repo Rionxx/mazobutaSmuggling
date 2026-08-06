@@ -15,6 +15,7 @@ import type {
   RoundResult,
   RoundsPerPlayer,
   SmuggleOption,
+  TotalPerPlayer,
 } from '../core/types';
 
 export const PROTOCOL_VERSION = 1;
@@ -31,6 +32,7 @@ export const ROOM_CODE_LENGTH = 4;
 export interface PublicGameState {
   readonly phase: Phase;
   readonly roundsPerPlayer: RoundsPerPlayer;
+  readonly totalPerPlayer: TotalPerPlayer;
   readonly totalRounds: number;
   readonly roundIndex: number;
   readonly firstPlayer: PlayerId;
@@ -55,7 +57,13 @@ export interface RoomView {
   readonly hostId: PlayerId;
   /** 2人揃うまでは null */
   readonly roundsPerPlayer: RoundsPerPlayer | null;
+  readonly totalPerPlayer: TotalPerPlayer | null;
   readonly started: boolean;
+}
+
+export interface ExchangeView {
+  readonly questionId: string;
+  readonly answerId: string;
 }
 
 /** 尋問は演出のみ。サーバは中身を検証せず、そのまま相手へ中継する。 */
@@ -64,6 +72,8 @@ export interface InterrogationView {
   readonly questionId: string | null;
   readonly answerId: string | null;
   readonly used: boolean;
+  /** 確定したやり取りの記録（古い順） */
+  readonly log: readonly ExchangeView[];
 }
 
 // --- クライアント → サーバ ---
@@ -72,7 +82,11 @@ export type ClientMessage =
   | { readonly type: 'create-room'; readonly name: string }
   | { readonly type: 'join-room'; readonly code: string; readonly name: string }
   | { readonly type: 'rejoin'; readonly code: string; readonly token: string }
-  | { readonly type: 'start-game'; readonly roundsPerPlayer: RoundsPerPlayer }
+  | {
+      readonly type: 'start-game';
+      readonly roundsPerPlayer: RoundsPerPlayer;
+      readonly totalPerPlayer: TotalPerPlayer;
+    }
   | { readonly type: 'submit-smuggle'; readonly amount: SmuggleOption }
   | { readonly type: 'pass' }
   | { readonly type: 'doubt'; readonly call: CallOption }
@@ -80,6 +94,7 @@ export type ClientMessage =
   | { readonly type: 'begin-interrogation' }
   | { readonly type: 'ask-question'; readonly questionId: string }
   | { readonly type: 'answer-question'; readonly answerId: string }
+  | { readonly type: 'press-further' }
   | { readonly type: 'cancel-interrogation' }
   | { readonly type: 'leave' };
 
@@ -120,6 +135,7 @@ export function redactFor(
   return {
     phase: state.phase,
     roundsPerPlayer: state.roundsPerPlayer,
+    totalPerPlayer: state.totalPerPlayer,
     totalRounds: state.totalRounds,
     roundIndex: state.roundIndex,
     firstPlayer: state.firstPlayer,
@@ -136,6 +152,7 @@ export function toClientState(p: PublicGameState): GameState {
   return {
     phase: p.phase,
     roundsPerPlayer: p.roundsPerPlayer,
+    totalPerPlayer: p.totalPerPlayer,
     totalRounds: p.totalRounds,
     roundIndex: p.roundIndex,
     firstPlayer: p.firstPlayer,

@@ -144,7 +144,8 @@ export interface FinalTaunt extends Taunt {
 }
 
 export function tauntForFinal(state: GameState, winner: Winner): FinalTaunt {
-  const margin = Math.abs(state.accounts.P1.home - state.accounts.P2.home);
+  // 勝敗は第三国口座で決まる（CLAUDE.md §1.5）
+  const margin = Math.abs(state.accounts.P1.third - state.accounts.P2.third);
   const seed = state.totalRounds + margin;
 
   if (winner.kind === 'draw') {
@@ -168,9 +169,9 @@ export function tauntForShortPenalty(paid: number, requested: number): string | 
 
 /** 密輸フェーズの煽り（入力前に表示する軽い挑発）。 */
 export function tauntForSmuggler(state: GameState, smugglerId: PlayerId): string {
-  const foreign = state.accounts[smugglerId].foreign;
-  if (foreign === 0) return '原資はゼロ。もう運ぶ豚がいない。';
-  if (foreign < MAX_SMUGGLE) return '残りは心もとない。ここからどう組み立てる。';
+  const home = state.accounts[smugglerId].home;
+  if (home === 0) return '原資はゼロ。もう運ぶ豚がいない。';
+  if (home < MAX_SMUGGLE) return '残りは心もとない。ここからどう組み立てる。';
   const seed = state.roundIndex;
   return pick(
     [

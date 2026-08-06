@@ -1,34 +1,43 @@
 /**
  * 口座操作。GameState を知らない純粋関数群。
  * すべて新しい Accounts を返し、引数を破壊しない。
- * 準拠: docs/03-design.md §3.2
+ *
+ * 【CLAUDE.md §1.1】自国口座 = 原資（勝敗に含まない） / 第三国口座 = 到達先（勝敗を決める）
  */
 
-import { INITIAL_FOREIGN, INITIAL_HOME, type Accounts } from './types';
+import type { Accounts, TotalPerPlayer } from './types';
 
-export function createAccounts(): Accounts {
-  return { home: INITIAL_HOME, foreign: INITIAL_FOREIGN };
+/** 開始時は総額のすべてが自国口座にあり、第三国口座は 0。 */
+export function createAccounts(total: TotalPerPlayer): Accounts {
+  return { home: total, third: 0 };
 }
 
-/** 相手国口座 → 自国口座（パス / 密輸成立）。呼び出し側で amount ≦ foreign を保証すること。 */
-export function moveForeignToHome(a: Accounts, amount: number): Accounts {
-  return { home: a.home + amount, foreign: a.foreign - amount };
+/**
+ * 自国口座 → 第三国口座（密輸成立）。
+ * 呼び出し側で amount ≦ home を保証すること。
+ */
+export function moveHomeToThird(a: Accounts, amount: number): Accounts {
+  return { home: a.home - amount, third: a.third + amount };
 }
 
-/** 相手国口座から没収して、査察官の自国口座へ入れる（ダウト成功）。 */
+/**
+ * 没収（ダウト成功）。
+ * 密輸人の自国口座から引き、査察官の第三国口座へ入れる。
+ * 没収額は密輸額の**全額**（CLAUDE.md §1.4）。
+ */
 export function seizeToInspector(
   smuggler: Accounts,
   inspector: Accounts,
   amount: number,
 ): { readonly smuggler: Accounts; readonly inspector: Accounts } {
   return {
-    smuggler: { home: smuggler.home, foreign: smuggler.foreign - amount },
-    inspector: { home: inspector.home + amount, foreign: inspector.foreign },
+    smuggler: { home: smuggler.home - amount, third: smuggler.third },
+    inspector: { home: inspector.home, third: inspector.third + amount },
   };
 }
 
 /**
- * ペナルティの移動。
+ * ペナルティの移動。査察官の**自国口座**から密輸人の**第三国口座**へ。
  *
  * CLAUDE.md §1.4 確定仕様 / FR-09:
  * 支払元の自国口座が不足する場合は **残高を上限として移動し、口座を負の値にしない**。
@@ -41,13 +50,13 @@ export function transferPenalty(
 ): { readonly from: Accounts; readonly to: Accounts; readonly paid: number } {
   const paid = Math.min(requested, from.home);
   return {
-    from: { home: from.home - paid, foreign: from.foreign },
-    to: { home: to.home + paid, foreign: to.foreign },
+    from: { home: from.home - paid, third: from.third },
+    to: { home: to.home, third: to.third + paid },
     paid,
   };
 }
 
 /** 不変条件の検証に使う。 */
 export function totalOf(a: Accounts): number {
-  return a.home + a.foreign;
+  return a.home + a.third;
 }

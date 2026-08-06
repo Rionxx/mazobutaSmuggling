@@ -28,8 +28,7 @@ export function GameScreen() {
 
   const smugglerId = smugglerOf(state);
   // 秘匿フェーズでは口座パネルも出さない（相手の残高から密輸額を推測されないため）
-  const interrogating =
-    state.phase === 'inspect' && interrogation.stage !== 'idle' && interrogation.stage !== 'answered';
+  const interrogating = state.phase === 'inspect' && interrogation.stage !== 'idle';
   // 秘匿フェーズと、端末を渡す尋問ステップでは口座パネルも出さない
   const hideAccounts =
     state.phase === 'handoff' ||
