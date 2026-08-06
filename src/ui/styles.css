@@ -377,23 +377,6 @@ body {
   min-height: 1.7em;
 }
 
-/* --- 秘匿 --- */
-
-.handoff {
-  text-align: center;
-  padding: 40px 16px;
-}
-
-.handoff-seal {
-  font-size: 4rem;
-  filter: grayscale(0.3);
-}
-
-.handoff-lead {
-  font-size: 1.05rem;
-  margin: 12px 0;
-}
-
 /* --- 結果 --- */
 
 .case-open {
@@ -1137,11 +1120,6 @@ body {
 .account-avatar {
   vertical-align: middle;
   margin-right: 5px;
-}
-
-.handoff-case {
-  display: block;
-  margin: 0 auto 8px;
 }
 
 .case-open svg {

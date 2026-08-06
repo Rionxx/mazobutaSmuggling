@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { doubt, isFinished, nextRound, pass, revealToInspector, submitSmuggle } from '../core/game';
+import { doubt, isFinished, nextRound, pass, submitSmuggle } from '../core/game';
 import { availableCalls, availableSmuggles, canDoubt, maxSmuggleOptionFor } from '../core/rules';
 import { allNonNegative, grandTotal, newGame, withAccounts } from '../core/testHelpers';
 import type { GameState } from '../core/types';
@@ -28,7 +28,7 @@ function playFullGame(rounds: 10 | 15 | 20, seed: number): GameState {
     const submitted = submitSmuggle(s, amount);
     expect(submitted.ok, `illegal smuggle: ${amount}`).toBe(true);
     if (!submitted.ok) throw new Error('unreachable');
-    s = unwrapState(revealToInspector(submitted.value));
+    s = submitted.value;
 
     const action = decideInspection(s, rng);
     if (action.kind === 'pass') {
@@ -81,7 +81,7 @@ describe('FR-18 CPU は合法手しか返さない', () => {
     const rng = makeRng(7);
     for (const home of [12_500_000, 20_000_000, 25_000_000, 49_999_999, 50_000_000, 300_000_000]) {
       const base = withAccounts(newGame(), { P2: { home } });
-      const inspecting = unwrapState(revealToInspector(unwrapState(submitSmuggle(base, 25_000_000))));
+      const inspecting = unwrapState(submitSmuggle(base, 25_000_000));
       for (let i = 0; i < 300; i += 1) {
         const action = decideInspection(inspecting, rng);
         if (action.kind === 'doubt') {
@@ -97,7 +97,7 @@ describe('FR-18 CPU は合法手しか返さない', () => {
     const rng = makeRng(99);
     for (const home of [0, 1, 12_000_000, 12_499_999]) {
       const base = withAccounts(newGame(), { P2: { home } });
-      const inspecting = unwrapState(revealToInspector(unwrapState(submitSmuggle(base, 50_000_000))));
+      const inspecting = unwrapState(submitSmuggle(base, 50_000_000));
       expect(canDoubt(inspecting)).toBe(false);
       for (let i = 0; i < 200; i += 1) {
         expect(decideInspection(inspecting, rng).kind).toBe('pass');
@@ -113,7 +113,7 @@ describe('FR-18 CPU は合法手しか返さない', () => {
       expect(decideSmuggle(g, a)).toBe(decideSmuggle(g, b));
     }
 
-    const inspecting = unwrapState(revealToInspector(unwrapState(submitSmuggle(g, 50_000_000))));
+    const inspecting = unwrapState(submitSmuggle(g, 50_000_000));
     const c = makeRng(555);
     const d = makeRng(555);
     for (let i = 0; i < 50; i += 1) {
@@ -152,7 +152,7 @@ describe('CPU 同士で完走できる', () => {
     while (!isFinished(s)) {
       const amount = decideSmuggle(s, rng);
       amounts.push(amount);
-      s = unwrapState(revealToInspector(unwrapState(submitSmuggle(s, amount))));
+      s = unwrapState(submitSmuggle(s, amount));
       const action = decideInspection(s, rng);
       s = action.kind === 'pass' ? unwrapState(pass(s)) : unwrapState(doubt(s, action.call));
       s = unwrapState(nextRound(s));

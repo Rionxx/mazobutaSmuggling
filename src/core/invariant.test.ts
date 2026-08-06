@@ -15,7 +15,6 @@ import {
   judgeWinner,
   nextRound,
   pass,
-  revealToInspector,
   submitSmuggle,
 } from './game';
 import { availableCalls, availableSmuggles, canDoubt, maxSmuggleFor, smugglerOf } from './rules';
@@ -185,7 +184,6 @@ describe('FR-13 純粋性', () => {
     doubt(inspecting, 50_000_000);
     doubt(inspecting, 100_000_000);
     chooseDoubt(inspecting);
-    revealToInspector(inspecting);
     expect(snapshot(inspecting)).toEqual(beforeInspect);
 
     const settled = playDoubt(newGame(10), 50_000_000, 100_000_000);

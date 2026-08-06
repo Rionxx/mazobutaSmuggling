@@ -10,7 +10,6 @@ import type { CallOption } from '../core/types';
 export type TutorialAction =
   | { readonly kind: 'explain' }
   | { readonly kind: 'smuggle'; readonly amount: number }
-  | { readonly kind: 'reveal' }
   | { readonly kind: 'pass' }
   | { readonly kind: 'doubt'; readonly call: CallOption }
   | { readonly kind: 'next' }
@@ -58,22 +57,11 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     body: [
       '密輸人は 0匹 / 2,500万匹 / 5,000万匹 / 1億匹 の4択からケースに詰めます。',
       '自国口座の残高で足りない選択肢は選べません。ここでは 2,500万匹 を詰めてみましょう。',
+      '**詰めたら、中身は開封まで誰にも表示されません。** 査察官は額を知らないまま判断します。',
     ],
     cta: '2,500万匹 を詰める',
     action: { kind: 'smuggle', amount: 25_000_000 },
     showAccounts: true,
-    showResult: false,
-  },
-  {
-    id: 'handoff',
-    title: '相手に見せない',
-    body: [
-      'ケースを閉じたら、端末を伏せて査察官に渡します。',
-      '査察官は中身を知りません。ここが読み合いの起点です。',
-    ],
-    cta: '査察官が受け取った',
-    action: { kind: 'reveal' },
-    showAccounts: false,
     showResult: false,
   },
   {
@@ -111,15 +99,6 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     cta: '5,000万匹 を詰める',
     action: { kind: 'smuggle', amount: 50_000_000 },
     showAccounts: true,
-    showResult: false,
-  },
-  {
-    id: 'round2-handoff',
-    title: 'もう一度、伏せて渡す',
-    body: ['査察官はまた中身を知りません。'],
-    cta: '査察官が受け取った',
-    action: { kind: 'reveal' },
-    showAccounts: false,
     showResult: false,
   },
   {

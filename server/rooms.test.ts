@@ -8,7 +8,7 @@
  */
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { doubt, pass, revealToInspector, submitSmuggle } from '../src/core/game';
+import { doubt, pass, submitSmuggle } from '../src/core/game';
 import { newGame, unwrap } from '../src/core/testHelpers';
 import type { PlayerId } from '../src/core/types';
 import type { ServerMessage } from '../src/net/protocol';
@@ -305,7 +305,7 @@ describe('FR-23 サーバの判定は core と一致する（ロジックの複�
     handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'pass' });
 
     const expected = unwrap(
-      pass(unwrap(revealToInspector(unwrap(submitSmuggle(newGame(10), 25_000_000))))),
+      pass(unwrap(submitSmuggle(newGame(10), 25_000_000))),
     );
     expect(h.room.game).toEqual(expected);
   });
@@ -318,7 +318,7 @@ describe('FR-23 サーバの判定は core と一致する（ロジックの複�
 
     const expected = unwrap(
       doubt(
-        unwrap(revealToInspector(unwrap(submitSmuggle(newGame(10), 100_000_000)))),
+        unwrap(submitSmuggle(newGame(10), 100_000_000)),
         50_000_000,
       ),
     );

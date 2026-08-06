@@ -25,14 +25,12 @@ export interface Accounts {
   readonly third: number;
 }
 
-export type Phase =
-  | 'setup'
-  | 'smuggle'
-  | 'handoff'
-  | 'inspect'
-  | 'call'
-  | 'result'
-  | 'finished';
+/**
+ * ゲームの段階。
+ * 端末の受け渡し（handoff）は廃止した（CLAUDE.md §1.3）。
+ * 密輸額を提出したら、そのまま査察フェーズへ進む。
+ */
+export type Phase = 'setup' | 'smuggle' | 'inspect' | 'call' | 'result' | 'finished';
 
 export type Outcome = 'pass' | 'inspector-win' | 'smuggler-win';
 

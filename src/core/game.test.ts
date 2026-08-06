@@ -18,7 +18,6 @@ import {
   judgeWinner,
   nextRound,
   pass,
-  revealToInspector,
   roundNumberFor,
   submitSmuggle,
 } from './game';
@@ -95,21 +94,24 @@ describe('FR-01 / FR-02 ゲーム生成とターン定義', () => {
   });
 });
 
-describe('FR-04 フェーズ遷移と画面秘匿', () => {
-  it('AC-04-1: 密輸額を提出すると handoff（秘匿）フェーズになる', () => {
+describe('FR-04 フェーズ遷移と密輸額の秘匿', () => {
+  it('AC-04-1: 密輸額を提出すると、そのまま inspect フェーズへ進む', () => {
     const s = unwrap(submitSmuggle(newGame(), 25_000_000));
-    expect(s.phase).toBe('handoff');
+    // 端末の受け渡し画面は廃止した（CLAUDE.md §1.3）
+    expect(s.phase).toBe('inspect');
     expect(s.caseAmount).toBe(25_000_000);
   });
 
-  it('AC-04-2: 受け渡し後は inspect フェーズになる', () => {
-    expect(toInspect(newGame(), 25_000_000).phase).toBe('inspect');
+  it('AC-04-2: 密輸額は state には入るが、開封まで公開されない', () => {
+    const s = toInspect(newGame(), 50_000_000);
+    expect(s.phase).toBe('inspect');
+    // 開封前は lastResult に額が出ない（UI / 通信はここしか見ない）
+    expect(s.lastResult).toBeNull();
   });
 
   it('フェーズ外の操作は WRONG_PHASE で拒否され、state は壊れない', () => {
     const g = newGame();
     expect(unwrapErr(pass(g)).code).toBe('WRONG_PHASE');
-    expect(unwrapErr(revealToInspector(g)).code).toBe('WRONG_PHASE');
     expect(unwrapErr(nextRound(g)).code).toBe('WRONG_PHASE');
     expect(unwrapErr(submitSmuggle({ ...g, phase: 'inspect' }, 0)).code).toBe('WRONG_PHASE');
   });
