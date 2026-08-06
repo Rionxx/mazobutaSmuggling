@@ -3,7 +3,6 @@ import type { GameState } from '../core/types';
 import { useGameStore } from '../store/gameStore';
 import {
   INTERROGATION_DISCLAIMER,
-  MAX_EXCHANGES,
   findQuestion,
   followUpsFor,
   questionsForRound,
@@ -44,71 +43,63 @@ export function ConversationLog({ compact = false }: { compact?: boolean }) {
 }
 
 /**
- * 【CLAUDE.md §1.9】問い詰めシーン。
+ * 質問の選択。査察画面の中に埋め込んで使う。
+ * こうすることで、質問を選んでいる最中でもパス / ダウトを選べる。
+ */
+export function QuestionPicker({ state }: Props) {
+  const it = useGameStore((s) => s.interrogation);
+  const askQuestion = useGameStore((s) => s.askQuestion);
+
+  const exchange = it.log.length;
+  const last = it.log[it.log.length - 1];
+  const lastTone =
+    last === undefined
+      ? null
+      : (findQuestion(last.questionId)?.answers.find((a) => a.id === last.answerId)?.tone ?? null);
+
+  const choices =
+    lastTone === null
+      ? questionsForRound(state.roundIndex, exchange)
+      : followUpsFor(lastTone, state.roundIndex, exchange);
+
+  return (
+    <div className="question-picker">
+      <p className="note">
+        投げる質問を1つ選びます。{INTERROGATION_DISCLAIMER}
+      </p>
+      <div className="question-options">
+        {choices.map((q) => (
+          <button
+            key={q.id}
+            type="button"
+            className="btn btn-question"
+            onClick={() => askQuestion(q.id)}
+          >
+            <span className="question-label">{q.label}</span>
+            <span className="question-text">「{q.text}」</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 【CLAUDE.md §1.9】問い詰めシーン（密輸人が答える側の画面）。
  * 演出のみ。ここから core の関数は一切呼ばない。
  * 回答のたびに査察官が「さらに追及する」か「打ち切る」かを選べる。
  */
 export function InterrogationPhase({ state }: Props) {
   const it = useGameStore((s) => s.interrogation);
   const nameOf = useGameStore((s) => s.nameOf);
-  const askQuestion = useGameStore((s) => s.askQuestion);
   const handToSmuggler = useGameStore((s) => s.handToSmuggler);
   const answerQuestion = useGameStore((s) => s.answerQuestion);
   const handBackToInspector = useGameStore((s) => s.handBackToInspector);
-  const pressFurther = useGameStore((s) => s.pressFurther);
-  const cancelInterrogation = useGameStore((s) => s.cancelInterrogation);
 
   const smuggler = nameOf(smugglerOf(state));
   const inspector = nameOf(inspectorOf(state));
 
   const question = it.questionId === null ? undefined : findQuestion(it.questionId);
-  const exchange = it.log.length;
-  const lastTone = (() => {
-    const last = it.log[it.log.length - 1];
-    if (last === undefined) return null;
-    const q = findQuestion(last.questionId);
-    return q?.answers.find((a) => a.id === last.answerId)?.tone ?? null;
-  })();
-
-  // ① 査察官が質問を選ぶ
-  if (it.stage === 'asking') {
-    const choices =
-      lastTone === null
-        ? questionsForRound(state.roundIndex, exchange)
-        : followUpsFor(lastTone, state.roundIndex, exchange);
-
-    return (
-      <div className="phase interrogation">
-        <h2 className="screen-title">
-          {exchange === 0 ? `${smuggler} を問い詰める` : `さらに追及する（${exchange + 1}問目）`}
-        </h2>
-
-        <ConversationLog compact />
-
-        <p className="note">
-          投げる質問を1つ選びます。{INTERROGATION_DISCLAIMER}
-        </p>
-
-        <div className="question-options">
-          {choices.map((q) => (
-            <button
-              key={q.id}
-              type="button"
-              className="btn btn-question"
-              onClick={() => askQuestion(q.id)}
-            >
-              <span className="question-label">{q.label}</span>
-              <span className="question-text">「{q.text}」</span>
-            </button>
-          ))}
-        </div>
-
-        <button type="button" className="btn btn-ghost" onClick={cancelInterrogation}>
-          {exchange === 0 ? 'やめて査察の選択に戻る' : '追及をやめて査察の選択へ'}
-        </button>
-      </div>
-    );
-  }
 
   // ② 端末を密輸人へ渡す（パス＆プレイのみ）
   if (it.stage === 'to-smuggler') {
@@ -176,42 +167,6 @@ export function InterrogationPhase({ state }: Props) {
         <button type="button" className="btn btn-primary" onClick={handBackToInspector}>
           {inspector} が受け取った
         </button>
-      </div>
-    );
-  }
-
-  // ⑤ 回答を見て、追及するか打ち切るかを選ぶ
-  if (it.stage === 'answered') {
-    const canPress = it.log.length < MAX_EXCHANGES;
-    return (
-      <div className="phase interrogation">
-        <h2 className="screen-title">{smuggler} の返答</h2>
-
-        <ConversationLog />
-
-        <p className="note">
-          {canPress
-            ? `まだ追及できます（あと ${MAX_EXCHANGES - it.log.length} 回）。それとも、ここで判断しますか。`
-            : `これ以上は追及できません（1ラウンド ${MAX_EXCHANGES} 回まで）。`}
-        </p>
-
-        <div className="choice-row">
-          <button
-            type="button"
-            className="btn btn-interrogate"
-            onClick={pressFurther}
-            disabled={!canPress}
-          >
-            さらに追及する
-            <span className="btn-sub">
-              {canPress ? '別の角度から聞き直す' : `${MAX_EXCHANGES}回に達しました`}
-            </span>
-          </button>
-          <button type="button" className="btn btn-primary" onClick={cancelInterrogation}>
-            話を打ち切る
-            <span className="btn-sub">パス / ダウトを選ぶ</span>
-          </button>
-        </div>
       </div>
     );
   }
