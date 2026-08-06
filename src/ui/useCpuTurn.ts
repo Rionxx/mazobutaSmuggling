@@ -38,9 +38,7 @@ export function useCpuTurn(): boolean {
   const doubt = useGameStore((s) => s.doubt);
   const beginInterrogation = useGameStore((s) => s.beginInterrogation);
   const askQuestion = useGameStore((s) => s.askQuestion);
-  const handToSmuggler = useGameStore((s) => s.handToSmuggler);
   const answerQuestion = useGameStore((s) => s.answerQuestion);
-  const handBackToInspector = useGameStore((s) => s.handBackToInspector);
   const pressFurther = useGameStore((s) => s.pressFurther);
   const cancelInterrogation = useGameStore((s) => s.cancelInterrogation);
 
@@ -79,9 +77,6 @@ export function useCpuTurn(): boolean {
         action = () => answerQuestion(a.id);
         delay = TALK_MS;
       }
-    } else if (state.phase === 'inspect' && cpuIsSmuggler && interrogation.stage === 'to-smuggler') {
-      action = handToSmuggler;
-      delay = STEP_MS;
     }
 
     // --- CPU が査察官 ---
@@ -92,14 +87,7 @@ export function useCpuTurn(): boolean {
     } else if (state.phase === 'inspect' && cpuIsInspector) {
       const stage = interrogation.stage;
 
-      if (stage === 'to-smuggler') {
-        // 人間が密輸人。回答画面へ進める
-        action = handToSmuggler;
-        delay = STEP_MS;
-      } else if (stage === 'to-inspector') {
-        action = handBackToInspector;
-        delay = STEP_MS;
-      } else if (stage === 'asking') {
+      if (stage === 'asking') {
         const last = interrogation.log[interrogation.log.length - 1];
         const lastTone =
           last === undefined
@@ -145,9 +133,7 @@ export function useCpuTurn(): boolean {
     doubt,
     beginInterrogation,
     askQuestion,
-    handToSmuggler,
     answerQuestion,
-    handBackToInspector,
     pressFurther,
     cancelInterrogation,
   ]);
