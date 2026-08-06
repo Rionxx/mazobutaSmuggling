@@ -321,9 +321,12 @@ export function handleGameMessage(room: Room, seat: Seat, msg: ClientMessage): v
 
     case 'cancel-interrogation': {
       if (seat.playerId !== inspector) return fail(seat, 'NOT_YOUR_TURN', '査察官のみ操作できます。');
+      // 打ち切りは必ず idle へ戻す（会話の内容は log に残る）
       room.interrogation = {
         ...room.interrogation,
-        stage: room.interrogation.used ? 'answered' : 'idle',
+        stage: 'idle',
+        questionId: null,
+        answerId: null,
       };
       return broadcastState(room);
     }

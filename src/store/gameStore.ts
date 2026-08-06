@@ -33,13 +33,12 @@ import { loadNames, resolveName, saveNames, type PlayerNames } from '../players/
  * 【CLAUDE.md §1.9】尋問は演出のみで、口座・判定・勝敗に影響しない。
  * したがって core の GameState ではなく、ここに演出状態として持つ。
  */
-export type InterrogationStage =
-  | 'idle'
-  | 'asking'
-  | 'to-smuggler'
-  | 'answering'
-  | 'to-inspector'
-  | 'answered';
+/**
+ * 尋問の段階。
+ * 端末の受け渡し画面は廃止した（会話のたびに往復するのが煩雑なため）。
+ * 密輸額そのものは表示しないので、受け渡しを挟まなくても秘匿は破れない。
+ */
+export type InterrogationStage = 'idle' | 'asking' | 'answering' | 'answered';
 
 /** 1往復ぶんのやり取り */
 export interface Exchange {
@@ -88,9 +87,7 @@ export interface GameStore {
   interrogation: InterrogationState;
   beginInterrogation(): void;
   askQuestion(questionId: string): void;
-  handToSmuggler(): void;
   answerQuestion(answerId: string): void;
-  handBackToInspector(): void;
   /** さらに追及する（次の質問を選ぶ画面へ） */
   pressFurther(): void;
   /** 会話を打ち切ってパス / ダウトの選択へ戻る */
@@ -156,8 +153,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     askQuestion: (questionId) =>
       online()
         ? net().askQuestion(questionId)
-        : set({ interrogation: { ...get().interrogation, stage: 'to-smuggler', questionId } }),
-    handToSmuggler: () => set({ interrogation: { ...get().interrogation, stage: 'answering' } }),
+        : set({ interrogation: { ...get().interrogation, stage: 'answering', questionId } }),
     answerQuestion: (answerId) => {
       if (online()) return net().answerQuestion(answerId);
       const it = get().interrogation;
@@ -165,7 +161,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       set({
         interrogation: {
           ...it,
-          stage: 'to-inspector',
+          stage: 'answered',
           answerId,
           used: true,
           log: questionId === null ? it.log : [...it.log, { questionId, answerId }],
@@ -184,15 +180,21 @@ export const useGameStore = create<GameStore>((set, get) => {
         },
       });
     },
-    handBackToInspector: () =>
-      set({ interrogation: { ...get().interrogation, stage: 'answered' } }),
+    /**
+     * 会話を打ち切る。**必ず idle へ戻す。**
+     * かつては used のとき 'answered' に戻していたため、
+     * 一度回答したあと打ち切れなくなっていた（同じ画面に戻り続けた）。
+     * 会話の内容は log に残るので、idle にしても表示は失われない。
+     */
     cancelInterrogation: () =>
       online()
         ? net().cancelInterrogation()
         : set({
             interrogation: {
               ...get().interrogation,
-              stage: get().interrogation.used ? 'answered' : 'idle',
+              stage: 'idle',
+              questionId: null,
+              answerId: null,
             },
           }),
 

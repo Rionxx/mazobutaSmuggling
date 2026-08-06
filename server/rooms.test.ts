@@ -211,6 +211,23 @@ describe('FR-23 サーバ権威: 手番でない操作を弾く', () => {
     ]);
   });
 
+  it('【回帰】回答したあとでも cancel-interrogation で idle に戻る', () => {
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'submit-smuggle', amount: 25_000_000 });
+    handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'begin-interrogation' });
+    handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'ask-question', questionId: 'q-amount' });
+    handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'answer-question', answerId: 'a1' });
+    expect(h.room.interrogation.used).toBe(true);
+
+    handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'cancel-interrogation' });
+    // かつては used のとき 'answered' に戻り、会話から抜け出せなかった
+    expect(h.room.interrogation.stage).toBe('idle');
+    expect(h.room.interrogation.log).toHaveLength(1);
+
+    // 打ち切ったあとパスできる
+    handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'pass' });
+    expect(h.room.game?.phase).toBe('result');
+  });
+
   it('尋問状態は次のラウンドでリセットされる', () => {
     handleGameMessage(h.room, seatOf(h, 'P1'), { type: 'submit-smuggle', amount: 25_000_000 });
     handleGameMessage(h.room, seatOf(h, 'P2'), { type: 'begin-interrogation' });
