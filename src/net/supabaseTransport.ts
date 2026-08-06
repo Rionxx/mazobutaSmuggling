@@ -13,6 +13,9 @@
 import type { ClientMessage, ServerMessage } from './protocol';
 import type { ConnectionStatus, NetClientHandlers, Transport } from './client';
 
+/** Edge Function の応答をこの時間まで待つ（ms） */
+export const REQUEST_TIMEOUT_MS = 8000;
+
 export interface SupabaseConfig {
   readonly url: string;
   readonly anonKey: string;
@@ -58,9 +61,13 @@ export class SupabaseTransport implements Transport {
 
   private async call(action: string, payload: Record<string, unknown> = {}): Promise<void> {
     this.setStatus('connecting');
+    // 応答が返らないまま UI が待ち続けないよう、必ず打ち切る
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
     try {
       const res = await fetch(`${this.config.url}/functions/v1/game`, {
         method: 'POST',
+        signal: abort.signal,
         headers: {
           'content-type': 'application/json',
           apikey: this.config.anonKey,
@@ -94,8 +101,13 @@ export class SupabaseTransport implements Transport {
       this.handlers.onMessage({
         type: 'error',
         code: 'NETWORK',
-        message: '対戦サーバに接続できませんでした。',
+        message:
+          abort.signal.aborted
+            ? 'Supabase の応答がありませんでした（タイムアウト）。'
+            : 'Supabase に接続できませんでした。',
       });
+    } finally {
+      clearTimeout(timer);
     }
   }
 
