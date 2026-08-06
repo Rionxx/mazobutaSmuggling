@@ -30,9 +30,15 @@ export function defaultServerUrl(): string {
   return `${proto}//${location.host}/ws`;
 }
 
+/** 接続がこの時間内に確立しなければ失敗とみなす（ms） */
+export const CONNECT_TIMEOUT_MS = 6000;
+
 export class NetClient implements Transport {
   private ws: WebSocket | null = null;
   private queue: ClientMessage[] = [];
+  /** 一度でも open したか。未接続のまま閉じた場合と区別する */
+  private everOpened = false;
+  private connectTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly handlers: NetClientHandlers,
@@ -51,12 +57,21 @@ export class NetClient implements Transport {
     try {
       ws = new WebSocket(this.url);
     } catch {
-      this.handlers.onStatus('error');
+      this.failed('対戦サーバの URL が不正です。');
       return;
     }
     this.ws = ws;
 
+    // 接続が確立しないまま放置されると UI が待ち続けるため、必ず打ち切る
+    this.connectTimer = setTimeout(() => {
+      if (this.everOpened) return;
+      this.failed('対戦サーバに接続できませんでした（タイムアウト）。');
+      ws.close();
+    }, CONNECT_TIMEOUT_MS);
+
     ws.onopen = () => {
+      this.everOpened = true;
+      this.clearTimer();
       this.handlers.onStatus('open');
       const pending = this.queue;
       this.queue = [];
@@ -75,12 +90,39 @@ export class NetClient implements Transport {
       }
     };
 
-    ws.onerror = () => this.handlers.onStatus('error');
+    // onerror の直後に onclose が来るため、ここで 'error' を出しても
+    // 続く onclose の 'closed' に上書きされてしまう。
+    // 状態の確定は onclose 側で everOpened を見て行う。
+    ws.onerror = () => {
+      /* onclose に任せる */
+    };
 
     ws.onclose = () => {
+      this.clearTimer();
       this.ws = null;
-      this.handlers.onStatus('closed');
+      if (this.everOpened) {
+        this.handlers.onStatus('closed');
+      } else {
+        // 一度も繋がらなかった = 接続失敗。'closed' で終わらせると
+        // UI が「接続中」のまま止まって見えるため、必ず 'error' にする。
+        this.failed('対戦サーバに接続できませんでした。');
+      }
     };
+  }
+
+  private clearTimer(): void {
+    if (this.connectTimer !== null) {
+      clearTimeout(this.connectTimer);
+      this.connectTimer = null;
+    }
+  }
+
+  /** 失敗を状態とメッセージの両方で伝える。 */
+  private failed(message: string): void {
+    this.clearTimer();
+    this.queue = [];
+    this.handlers.onStatus('error');
+    this.handlers.onMessage({ type: 'error', code: 'CONNECT_FAILED', message });
   }
 
   /** 接続前に呼ばれた場合はキューに積み、open 後にまとめて送る。 */
@@ -96,9 +138,11 @@ export class NetClient implements Transport {
   }
 
   close(): void {
+    this.clearTimer();
     this.queue = [];
     const ws = this.ws;
     this.ws = null;
+    this.everOpened = false;
     if (ws !== null && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
       ws.close();
     }

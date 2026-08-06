@@ -130,12 +130,20 @@ export const useOnlineStore = create<OnlineStore>((set, get) => {
     void createTransport({
       onMessage: handle,
       onStatus: (status) => set({ status }),
-    }).then((transport) => {
-      client = transport;
-      const queued = pending;
-      pending = [];
-      for (const m of queued) transport.send(m);
-    });
+    }).then(
+      (transport) => {
+        client = transport;
+        const queued = pending;
+        pending = [];
+        for (const m of queued) transport.send(m);
+      },
+      () => {
+        // 生成に失敗したらキューを捨てる。
+        // 残したままにすると、以降の send が「生成中」と誤認して何も起きなくなる。
+        pending = [];
+        set({ status: 'error', error: '通信モジュールを読み込めませんでした。' });
+      },
+    );
   };
 
   return {

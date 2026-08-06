@@ -193,7 +193,7 @@ export function RoomScreen() {
 
       {tab === 'create' && (
         <div className="room-pending">
-          {online.status === 'error' || online.error !== null ? (
+          {online.status === 'error' || online.status === 'closed' || online.error !== null ? (
             <>
               <p className="error">
                 {online.error ?? '対戦サーバに接続できませんでした。'}
@@ -214,7 +214,14 @@ export function RoomScreen() {
               </button>
             </>
           ) : (
-            <p className="cpu-thinking-text">ルームコードを発行しています…</p>
+            <>
+              <p className="cpu-thinking-text">ルームコードを発行しています…</p>
+              <p className="note">
+                {backendName() === 'supabase'
+                  ? 'Supabase に問い合わせています。'
+                  : 'ローカルの対戦サーバに接続しています。'}
+              </p>
+            </>
           )}
         </div>
       )}
