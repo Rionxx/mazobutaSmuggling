@@ -59,59 +59,58 @@ function weightedPick(
 /**
  * 密輸人としての判断（AC-18-2）。4択から選ぶ。
  *
- * 勝敗マトリクス（CLAUDE.md §1.3 / §1.4 の帰結）:
- *   1億は 2500万/5000万コールを抜ける。5000万は 2500万コールのみ抜ける。
- *   2500万と0匹はどのコールにも抜けない（ただし0匹は没収額も0）。
+ * 勝敗マトリクス（CLAUDE.md §1.4）: 没収されるのは**額を言い当てられたときだけ**。
+ * したがって密輸人の課題は「相手が言い当てそうな額を避ける」ことに尽きる。
  *
  * 狙い:
- * - 査察官がダウトできないなら、選べる最大額を通す。
- * - よく疑ってくる相手には、相手が撃てる最大コールを上回る額を選ぶ。
- * - 疑ってこない相手には、無難に積む。
- * - 0匹を一定割合で混ぜ、ダウトを空振りさせる。
+ * - 大きい額ほど通ったときの利得が大きいので、基本は大きく出したい。
+ * - ただし自分が繰り返した額は読まれる。過去に自分が出した額ほど選びにくくする。
+ * - 相手が実際にコールしてきた額は避ける。
+ * - 0匹は利得ゼロだが、相手のダウトを完全に空振りさせられる（ペナルティも0）。
  */
 export function decideSmuggle(state: GameState, rng: Rng): SmuggleOption {
   const smugglerId = smugglerOf(state);
   const inspectorId = inspectorOf(state);
   const options = availableSmuggles(state).filter((s) => s.enabled);
-  const values = options.map((o) => o.value);
-  const maxAvailable = values.reduce<SmuggleOption>((m, v) => (v > m ? v : m), 0);
+  const maxAvailable = options.reduce<SmuggleOption>((m, o) => (o.value > m ? o.value : m), 0);
   if (maxAvailable === 0) return 0;
 
   const enabledCalls = availableCalls(state).filter((c) => c.enabled);
-  const highestCall = enabledCalls.reduce((m, c) => Math.max(m, c.value), 0);
-  const doubtRate = doubtRateAgainst(state, inspectorId);
-
-  // 査察官がダウトできない → 通し放題。選べる最大額を運ぶ。
+  // 査察官がダウトできない → 言い当てられる心配がない。選べる最大額を運ぶ。
   if (enabledCalls.length === 0) return maxAvailable;
 
-  // 終盤で負けているなら、相手のコールを抜ける最小の額を狙う
-  const remaining = state.totalRounds - state.roundIndex;
-  const behind = state.accounts[smugglerId].home < state.accounts[inspectorId].home;
-  if (behind && remaining <= 4) {
-    const breaking = values.filter((v) => v > highestCall);
-    if (breaking.length > 0) {
-      return breaking.reduce<SmuggleOption>((m, v) => (v < m || m === 0 ? v : m), breaking[0]!);
-    }
-    return maxAvailable;
-  }
+  const doubtRate = doubtRateAgainst(state, inspectorId);
+  // 自分が過去に出した額（読まれている可能性）
+  const myPast = state.history.filter((h) => h.smugglerId === smugglerId);
+  // 相手が過去にコールしてきた額（次も撃ってきそうな額）
+  const theirCalls = state.history.filter((h) => h.inspectorId === inspectorId && h.call !== null);
 
-  // 各選択肢に重みを付ける
   const weights = options.map((o) => {
     const v = o.value;
+    let w: number;
+
     if (v === 0) {
-      // 疑い深い相手ほど 0匹が刺さる（ダウトを空振りさせられる）
-      return 8 + doubtRate * 22;
+      // 利得はないが、相手のダウトを確実に空振りさせられる。
+      // 疑い深い相手ほど価値が上がるが、積み上げには寄与しないので控えめに。
+      w = 6 + doubtRate * 16;
+    } else {
+      // 通ったときの利得に比例させる（大きいほど魅力的）
+      w = 10 + (v / MAX_SMUGGLE) * 26;
     }
-    if (v > highestCall) {
-      // 相手のコール上限を抜ける額。疑い深い相手ほど価値が高い
-      return 18 + doubtRate * 30;
-    }
-    // 抜けない額。疑われにくいときに積む
-    return 22 - doubtRate * 12;
+
+    // 自分が繰り返している額は読まれやすいので下げる
+    const repeats = myPast.filter((h) => h.caseAmount === v).length;
+    w *= Math.max(0.35, 1 - repeats * 0.18);
+
+    // 相手が実際に撃ってきた額は避ける
+    const called = theirCalls.filter((h) => h.call === v).length;
+    w *= Math.max(0.3, 1 - called * 0.28);
+
+    return Math.max(1, w);
   });
 
   return weightedPick(
-    options.map((o, i) => ({ value: o.value, weight: Math.max(1, weights[i] ?? 1) })),
+    options.map((o, i) => ({ value: o.value, weight: weights[i] ?? 1 })),
     rng,
   );
 }
@@ -119,9 +118,17 @@ export function decideSmuggle(state: GameState, rng: Rng): SmuggleOption {
 /**
  * 査察官としての判断（AC-18-3 / AC-18-4）。
  *
+ * 言い当て方式なので、査察官の課題は「相手が今回いくら詰めたかを当てる」ことだけ。
+ *
+ * 重要な点として、**ペナルティは密輸額の 50% であってコール額に依存しない**。
+ * つまり「安全なコール額」というものが存在せず、
+ * どの額を選んでも外したときの支払いは同じになる。
+ * したがって選ぶべきは常に「いちばん出そうな額」であり、
+ * 悩むのは「そもそもダウトするか否か」だけになる。
+ *
  * - 有効なコールが1つも無ければ必ずパス（AC-18-4）。
- * - 相手の過去の密輸額の平均が大きいほど疑う。
- * - 外したときのペナルティが自国口座を大きく削るなら、コールを1段階落とす。
+ * - 相手の過去の傾向から最頻値を推定し、それに最も近い有効なコールを選ぶ。
+ * - 傾向が読めないうちは当たりにくいので慎重にする。
  */
 export function decideInspection(state: GameState, rng: Rng): Inspection {
   const enabled = availableCalls(state).filter((c) => c.enabled);
@@ -130,29 +137,47 @@ export function decideInspection(state: GameState, rng: Rng): Inspection {
   const inspectorId = inspectorOf(state);
   const smugglerId = smugglerOf(state);
   const myHome = state.accounts[inspectorId].home;
-
   const theirRounds = state.history.filter((h) => h.smugglerId === smugglerId);
-  const avgCase =
-    theirRounds.length === 0
-      ? MAX_SMUGGLE / 4
-      : theirRounds.reduce((sum, h) => sum + h.caseAmount, 0) / theirRounds.length;
 
-  const aggression = Math.min(0.75, Math.max(0.15, avgCase / MAX_SMUGGLE + 0.15));
+  // 相手が最も多く出している額を推定する
+  const tally = new Map<number, number>();
+  for (const h of theirRounds) {
+    tally.set(h.caseAmount, (tally.get(h.caseAmount) ?? 0) + 1);
+  }
+  let guess = MAX_SMUGGLE / 2;
+  let best = 0;
+  for (const [value, count] of tally) {
+    if (count > best) {
+      best = count;
+      guess = value;
+    }
+  }
+
+  // 当たりそうな確信の度合い。履歴が少ないうちは低い。
+  const samples = theirRounds.length;
+  const confidence = samples === 0 ? 0 : Math.min(0.6, (best / samples) * (samples / (samples + 3)));
+
+  // 外したときの想定損失が自国口座に対して重いほど慎重になる
+  const exposure = Math.min(1, penaltyFor(MAX_SMUGGLE) / Math.max(1, myHome));
+  const caution = exposure * 0.3;
+
   const remaining = state.totalRounds - state.roundIndex;
-  const behind = myHome < state.accounts[smugglerId].home;
-  const desperation = behind && remaining <= 4 ? 0.25 : 0;
+  const behind = state.accounts[inspectorId].third < state.accounts[smugglerId].third;
+  const desperation = behind && remaining <= 4 ? 0.3 : 0;
 
-  if (rng() > aggression + desperation) return { kind: 'pass' };
+  const willDoubt = 0.12 + confidence + desperation - caution;
+  if (rng() > willDoubt) return { kind: 'pass' };
 
-  const sorted = [...enabled].sort((a, b) => a.value - b.value);
-  const covering = sorted.find((c) => c.value >= avgCase);
-  let picked = covering?.value ?? sorted[sorted.length - 1]?.value;
-  if (picked === undefined) return { kind: 'pass' };
-
-  // 外したときのペナルティが自国口座の 6割を超えるなら、1段階落とす
-  if (penaltyFor(picked) > myHome * 0.6) {
-    const safer = [...sorted].reverse().find((c) => penaltyFor(c.value) <= myHome * 0.6);
-    if (safer !== undefined) picked = safer.value;
+  // 推定値にいちばん近い有効なコールを選ぶ。
+  // ペナルティはコール額に依存しないので、額を下げて逃げる意味はない。
+  let picked = enabled[0]!.value;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const c of enabled) {
+    const distance = Math.abs(c.value - guess);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      picked = c.value;
+    }
   }
 
   return { kind: 'doubt', call: picked };

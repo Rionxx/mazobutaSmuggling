@@ -86,8 +86,8 @@ const SMUGGLE_WIN: readonly Taunt[] = [
 ];
 
 const SMUGGLE_WIN_NARROW: readonly Taunt[] = [
-  { headline: 'あと少し', jab: 'もう一段上のコールなら獲れていた。惜しいで済む額ではない。', tone: 'smuggle' },
-  { headline: '紙一重', jab: 'その差を狙って詰められている。完全に読まれている。', tone: 'smuggle' },
+  { headline: 'あと一段', jab: '選択肢ひとつ分の読み違い。当たっていれば全部取れていた。', tone: 'smuggle' },
+  { headline: '紙一重', jab: 'そのズレを狙って詰められている。完全に読まれている。', tone: 'smuggle' },
 ];
 
 /**
@@ -107,10 +107,13 @@ export function tauntForRound(r: RoundResult): Taunt {
     case 'inspector-win':
       return pick(r.seized >= BIG ? SEIZE_BIG : SEIZE_SMALL, seed);
     case 'smuggler-win': {
-      // 4択仕様では「コールの1段階上ちょうど」を紙一重とみなす（例: 2500万コール vs 5000万密輸）
+      // 言い当て方式では「選択肢1つぶんだけずれた」ときを紙一重とみなす
       const call = r.call ?? 0;
-      const nextStep = SMUGGLE_OPTIONS.filter((v) => v > call).sort((a, b) => a - b)[0];
-      const narrow = nextStep !== undefined && r.caseAmount === nextStep;
+      const sorted = [...SMUGGLE_OPTIONS].sort((a, b) => a - b);
+      const callIndex = sorted.indexOf(call as (typeof sorted)[number]);
+      const amountIndex = sorted.indexOf(r.caseAmount as (typeof sorted)[number]);
+      const narrow =
+        callIndex >= 0 && amountIndex >= 0 && Math.abs(callIndex - amountIndex) === 1;
       return pick(narrow ? SMUGGLE_WIN_NARROW : SMUGGLE_WIN, seed);
     }
   }

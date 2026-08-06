@@ -79,7 +79,7 @@ export function InspectPhase({ state }: Props) {
         >
           ダウト
           <span className="btn-sub">
-            {doubtable ? 'コール額を宣言して開ける' : '自国口座が足りず宣言できない'}
+            {doubtable ? '中身の数を言い当てる' : '自国口座が足りず宣言できない'}
           </span>
         </button>
       </div>

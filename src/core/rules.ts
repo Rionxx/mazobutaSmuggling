@@ -121,11 +121,15 @@ export function isCallEnabled(state: GameState, call: CallOption): boolean {
 }
 
 /**
- * コールは「ケースには X 匹以上入っている」という主張（CLAUDE.md §1.4）。
+ * コールは「ケースにはちょうど X 匹入っている」という**言い当て**（CLAUDE.md §1.4）。
  *
- * 密輸額 ≧ コール額 → 主張が当たった → 査察官の勝ち（境界を含む）
- * 密輸額 < コール額 → 外した → 密輸人の勝ち（ペナルティ発生）
+ * コール額 == 密輸額 → 言い当てた → 査察官の勝ち（没収）
+ * コール額 ≠ 密輸額 → 外した → 密輸人の勝ち（密輸成立＋ペナルティ）
+ *
+ * 読み過ぎ・読み足りないのどちらも「外し」として同じ扱いにする。
+ * これにより査察官が勝てるのは 4×3 のうち対角線の3マスだけになり、
+ * 「とりあえず最小額でコールしておく」が最適手にならない。
  */
 export function judgeOutcome(caseAmount: number, call: CallOption): Outcome {
-  return caseAmount >= call ? 'inspector-win' : 'smuggler-win';
+  return caseAmount === call ? 'inspector-win' : 'smuggler-win';
 }
