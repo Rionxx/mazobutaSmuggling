@@ -8,17 +8,17 @@ interface Props {
   state: GameState;
 }
 
-/** 各選択肢がどのコールを抜けるか（CLAUDE.md §1.3 / §1.4 の帰結） */
+/** 各選択肢の性格（CLAUDE.md §1.4 の帰結: 言い当てられたときだけ没収される） */
 function hintFor(value: number): string {
   switch (value) {
     case 0:
-      return 'ダウトされても失うものはない';
+      return 'どのコールにも一致しない。失うものも得るものもない';
     case 25_000_000:
-      return 'どのコールにも抜かれる。だが疑われにくい';
+      return '2,500万と言い当てられたときだけ没収される';
     case 50_000_000:
-      return '2,500万コールだけを抜ける';
+      return '5,000万と言い当てられたときだけ没収される';
     default:
-      return '1億コール以外はすべて抜ける';
+      return '1億と言い当てられたときだけ没収される。通れば最大の稼ぎ';
   }
 }
 

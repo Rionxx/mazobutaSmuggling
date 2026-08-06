@@ -1,4 +1,4 @@
-import { availableCalls, inspectorOf, penaltyFor, smugglerOf } from '../core/rules';
+import { availableCalls, inspectorOf } from '../core/rules';
 import type { GameState } from '../core/types';
 import { useGameStore } from '../store/gameStore';
 import { formatHiki } from '../theme/format';
@@ -18,7 +18,6 @@ export function CallPhase({ state }: Props) {
   const nameOf = useGameStore((s) => s.nameOf);
 
   const inspectorId = inspectorOf(state);
-  const smugglerId = smugglerOf(state);
   const calls = availableCalls(state);
   const inspectorHome = state.accounts[inspectorId].home;
 
@@ -26,17 +25,23 @@ export function CallPhase({ state }: Props) {
     <div className="phase">
       <h2 className="screen-title">コール額を宣言する</h2>
       <p className="note">
-        宣言した額<strong>以上</strong>が入っていれば、{nameOf(inspectorId)} の勝ち。
-        中身を全額没収します。
+        中身が宣言した額と<strong>ぴったり同じ</strong>なら {nameOf(inspectorId)} の勝ち。
+        全額を没収して第三国口座に入れます。
         <br />
-        下回っていれば {nameOf(smugglerId)} の勝ち。密輸は成立し、さらに
-        <strong>コール額の50%</strong>をあなたが支払います。
+        <strong>1匹でもずれたら外れ</strong>です。多すぎても少なすぎても没収できず、
+        密輸が成立したうえに<strong>中身の50%</strong>をあなたが支払います。
       </p>
 
       <div className="call-limit">
         あなたの自国口座 <strong>{formatHiki(inspectorHome)}</strong> ／ 宣言できる上限{' '}
         <strong>{formatHiki(inspectorHome * 2)}</strong>
       </div>
+
+      <p className="warn">
+        外したときの支払いは<strong>中身の額</strong>で決まります。
+        どのコールを選んでも支払い額は変わらないので、
+        安全に逃げる選択肢はありません。当てにいくだけです。
+      </p>
 
       <div className="call-options">
         {calls.map((c) => (
@@ -51,7 +56,7 @@ export function CallPhase({ state }: Props) {
             <span className="call-amount">{formatHiki(c.value)}</span>
             <span className="call-penalty">
               {c.enabled
-                ? `外すと ${formatHiki(penaltyFor(c.value))} を支払う`
+                ? 'ちょうどこの数だと言い当てる'
                 : (c.reason ?? '選択できません')}
             </span>
           </button>

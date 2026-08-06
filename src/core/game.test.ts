@@ -163,11 +163,10 @@ describe('FR-05 判定分岐① パス', () => {
   });
 });
 
-describe('FR-07 判定分岐② ダウト・査察官の勝ち（密輸額 ≧ コール額）', () => {
-  it('AC-07-1: 密輸額 1億 ≧ コール 2500万 → 密輸額を全額没収', () => {
-    const s = playDoubt(newGame(), 100_000_000, 25_000_000);
+describe('FR-07 判定分岐② ダウト・査察官の勝ち（コール額 == 密輸額）', () => {
+  it('AC-07-1: 言い当てた（1億 == 1億）→ 密輸額を全額没収', () => {
+    const s = playDoubt(newGame(), 100_000_000, 100_000_000);
     expect(s.lastResult?.outcome).toBe('inspector-win');
-    // 没収額はコール額ではなく密輸額の全額
     expect(s.lastResult?.seized).toBe(100_000_000);
     // 密輸人 P1 は自国口座から 1億を失い、第三国口座は増えない
     expect(s.accounts.P1).toEqual({ home: 900_000_000, third: 0 });
@@ -190,9 +189,31 @@ describe('FR-07 判定分岐② ダウト・査察官の勝ち（密輸額 ≧ �
     );
   });
 
-  it('没収額は常に密輸額の全額（コール額に依存しない）', () => {
-    expect(playDoubt(newGame(), 50_000_000, 25_000_000).lastResult?.seized).toBe(50_000_000);
-    expect(playDoubt(newGame(), 100_000_000, 50_000_000).lastResult?.seized).toBe(100_000_000);
+  it('AC-07-4: 額がずれていれば没収できない（読み足りない場合）', () => {
+    const s = playDoubt(newGame(), 100_000_000, 25_000_000);
+    expect(s.lastResult?.outcome).toBe('smuggler-win');
+    expect(s.lastResult?.seized).toBe(0);
+  });
+
+  it('AC-07-5: 額がずれていれば没収できない（読み過ぎた場合）', () => {
+    const s = playDoubt(newGame(), 25_000_000, 100_000_000);
+    expect(s.lastResult?.outcome).toBe('smuggler-win');
+    expect(s.lastResult?.seized).toBe(0);
+  });
+
+  it('AC-07-6: 勝敗マトリクス — 査察官が勝てるのは対角線の3マスだけ', () => {
+    const amounts = [0, 25_000_000, 50_000_000, 100_000_000] as const;
+    const calls = [25_000_000, 50_000_000, 100_000_000] as const;
+    let inspectorWins = 0;
+    for (const amount of amounts) {
+      for (const call of calls) {
+        const s = playDoubt(newGame(), amount, call);
+        const won = s.lastResult?.outcome === 'inspector-win';
+        expect(won, `amount=${amount} call=${call}`).toBe(amount === call);
+        if (won) inspectorWins += 1;
+      }
+    }
+    expect(inspectorWins).toBe(3);
   });
 });
 
@@ -309,7 +330,7 @@ describe('ラウンド進行', () => {
   it('history にラウンド結果が追記される', () => {
     let s = newGame(10);
     s = unwrap(nextRound(playPass(s, 25_000_000)));
-    s = unwrap(nextRound(playDoubt(s, 100_000_000, 25_000_000)));
+    s = unwrap(nextRound(playDoubt(s, 100_000_000, 100_000_000)));
     expect(s.history).toHaveLength(2);
     expect(s.history[0]?.outcome).toBe('pass');
     expect(s.history[1]?.outcome).toBe('inspector-win');
