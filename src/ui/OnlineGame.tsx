@@ -26,8 +26,7 @@ export function OnlineGame() {
     useGameStore.setState({ state: gameState(), mode: 'online', screen: 'room' });
   }, [publicState, gameState]);
 
-  // 尋問（演出）の状態も同期する。オンラインでは端末の受け渡しが無いため
-  // to-smuggler / to-inspector の中継ステップは存在しない。
+  // 尋問（演出）の状態も同期する。端末の受け渡し画面は廃止済み。
   useEffect(() => {
     if (interrogation === null) return;
     useGameStore.setState({

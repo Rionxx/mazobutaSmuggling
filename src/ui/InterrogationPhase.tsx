@@ -1,4 +1,4 @@
-import { inspectorOf, smugglerOf } from '../core/rules';
+import { inspectorOf } from '../core/rules';
 import type { GameState } from '../core/types';
 import { useGameStore } from '../store/gameStore';
 import {
@@ -92,35 +92,13 @@ export function QuestionPicker({ state }: Props) {
 export function InterrogationPhase({ state }: Props) {
   const it = useGameStore((s) => s.interrogation);
   const nameOf = useGameStore((s) => s.nameOf);
-  const handToSmuggler = useGameStore((s) => s.handToSmuggler);
   const answerQuestion = useGameStore((s) => s.answerQuestion);
-  const handBackToInspector = useGameStore((s) => s.handBackToInspector);
 
-  const smuggler = nameOf(smugglerOf(state));
   const inspector = nameOf(inspectorOf(state));
 
   const question = it.questionId === null ? undefined : findQuestion(it.questionId);
 
-  // ② 端末を密輸人へ渡す（パス＆プレイのみ）
-  if (it.stage === 'to-smuggler') {
-    return (
-      <div className="phase handoff">
-        <div className="handoff-seal" aria-hidden="true">
-          🎙️
-        </div>
-        <h2 className="screen-title">尋問</h2>
-        <p className="handoff-lead">
-          端末を <strong>{smuggler}</strong> に渡してください。
-        </p>
-        <p className="note">{inspector} からの質問が表示されます。</p>
-        <button type="button" className="btn btn-primary" onClick={handToSmuggler}>
-          {smuggler} が受け取った
-        </button>
-      </div>
-    );
-  }
-
-  // ③ 密輸人が回答を選ぶ
+  // 密輸人が回答を選ぶ
   if (it.stage === 'answering' && question !== undefined) {
     return (
       <div className="phase interrogation">
@@ -148,25 +126,6 @@ export function InterrogationPhase({ state }: Props) {
             </button>
           ))}
         </div>
-      </div>
-    );
-  }
-
-  // ④ 端末を査察官へ返す（パス＆プレイのみ）
-  if (it.stage === 'to-inspector') {
-    return (
-      <div className="phase handoff">
-        <div className="handoff-seal" aria-hidden="true">
-          🎙️
-        </div>
-        <h2 className="screen-title">回答した</h2>
-        <p className="handoff-lead">
-          端末を <strong>{inspector}</strong> に返してください。
-        </p>
-        <p className="note">回答内容はまだ表示されていません。</p>
-        <button type="button" className="btn btn-primary" onClick={handBackToInspector}>
-          {inspector} が受け取った
-        </button>
       </div>
     );
   }

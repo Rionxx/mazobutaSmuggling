@@ -33,16 +33,9 @@ export function GameScreen() {
    * 査察官の手番中（idle / asking / answered）は常に InspectPhase を出し、
    * **いつでもパス / ダウトを選べる**ようにする。
    */
-  const smugglerAnswering =
-    state.phase === 'inspect' &&
-    (interrogation.stage === 'to-smuggler' ||
-      interrogation.stage === 'answering' ||
-      interrogation.stage === 'to-inspector');
+  const smugglerAnswering = state.phase === 'inspect' && interrogation.stage === 'answering';
   // 秘匿フェーズと、端末を渡す尋問ステップでは口座パネルも出さない
-  const hideAccounts =
-    state.phase === 'handoff' ||
-    interrogation.stage === 'to-smuggler' ||
-    interrogation.stage === 'to-inspector';
+  const hideAccounts = state.phase === 'handoff';
 
   return (
     <div className="screen game-screen">

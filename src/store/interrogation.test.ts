@@ -25,13 +25,22 @@ function startInspectPhase(): void {
 function converse(questionId = 'q-amount', answerId = 'a1'): void {
   store().beginInterrogation();
   store().askQuestion(questionId);
-  store().handToSmuggler();
   store().answerQuestion(answerId);
-  store().handBackToInspector();
 }
 
 describe('不具合①: 問い詰めたあと打ち切れない', () => {
   beforeEach(startInspectPhase);
+
+  it('端末の受け渡し画面を経由しない（asking → answering → answered）', () => {
+    store().beginInterrogation();
+    expect(store().interrogation.stage).toBe('asking');
+
+    store().askQuestion('q-amount');
+    expect(store().interrogation.stage).toBe('answering');
+
+    store().answerQuestion('a1');
+    expect(store().interrogation.stage).toBe('answered');
+  });
 
   it('回答前に打ち切ると idle に戻る', () => {
     store().beginInterrogation();
