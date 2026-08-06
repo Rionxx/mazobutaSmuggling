@@ -1,0 +1,35 @@
+{
+  "name": "mazobuta-smuggling",
+  "private": true,
+  "version": "0.3.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b --noEmit false --emitDeclarationOnly false",
+    "server": "tsx server/index.ts",
+    "dev:all": "npm run server & npm run dev",
+    "sync:core": "node scripts/sync-core.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.78.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zustand": "^4.5.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.2",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/ws": "^8.18.1",
+    "@vitejs/plugin-react": "^4.3.3",
+    "tsx": "^4.23.7",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10",
+    "vitest": "^2.1.4",
+    "ws": "^8.21.2"
+  }
+}
